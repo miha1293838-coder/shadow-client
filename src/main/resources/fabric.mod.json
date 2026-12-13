@@ -1,11 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "shadowclient",
+  "id": "shadow-client",
   "version": "1.0.0",
-  "name": "Shadow Client",
+  "name": "Теневой клиент",
   "description": "My custom client",
   "authors": ["miha1293838"],
-  "contact": {},
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
@@ -13,7 +12,6 @@
       "com.shadow.MainClient"
     ]
   },
-  "mixins": [],
   "depends": {
     "fabricloader": ">=0.15.0",
     "minecraft": "~1.21.4",
