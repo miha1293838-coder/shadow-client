@@ -20,8 +20,9 @@ public class Slider extends ButtonWidget {
         this.onChange = onChange;
     }
 
+    // В 1.21.4 вместо render() используется renderWidget()
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
         if (this.dragging) {
             this.setValueFromMouse(mouseX);
         }
