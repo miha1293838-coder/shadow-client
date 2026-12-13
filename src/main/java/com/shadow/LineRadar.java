@@ -1,5 +1,6 @@
 package com.shadow;
 
+import com.mojang.blaze3d.systems.RenderSystem; // <-- ВОТ ЭТОТ ИМПОРТ
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
