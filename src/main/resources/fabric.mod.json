@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "shadowclient",
+  "version": "1.0.0",
+  "name": "Shadow Client",
+  "description": "My custom client",
+  "authors": ["miha1293838"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.shadow.MainClient"
+    ]
+  },
+  "mixins": [],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
