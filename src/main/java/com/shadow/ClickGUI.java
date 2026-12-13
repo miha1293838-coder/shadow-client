@@ -6,7 +6,7 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 public class ClickGUI extends Screen {
-    private String currentCategory = "Combat"; // Текущая вкладка
+    private String currentCategory = "Combat";
 
     public ClickGUI() { super(Text.literal("Shadow Client")); }
 
@@ -17,7 +17,6 @@ public class ClickGUI extends Screen {
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
-        // --- ВЕРХНЯЯ ПАНЕЛЬ С ВКЛАДКАМИ ---
         int tabY = startY + 5;
         int tabX = startX + 10;
         
@@ -25,36 +24,31 @@ public class ClickGUI extends Screen {
         addTab("Visuals", tabX + 60, tabY);
         addTab("Misc", tabX + 120, tabY);
 
-        // --- КОНТЕНТ (ЗАВИСИТ ОТ ВКЛАДКИ) ---
         int contentX = startX + 10;
-        int contentY = startY + 30;
+        int contentY = startY + 35;
         int btnHeight = 18;
         int gap = 4;
 
         if (currentCategory.equals("Combat")) {
-            // Кнопка включения ауры
             addButton("KillAura: " + (MainClient.legitAura.isEnabled() ? "ON" : "OFF"), contentX, contentY, 110, () -> {
                 MainClient.legitAura.toggle();
                 this.clearAndInit();
             });
             
-            // Кнопка режима
             addButton("Режим: " + MainClient.legitAura.mode, contentX, contentY + btnHeight + gap, 110, () -> {
                 MainClient.legitAura.toggleMode();
                 this.clearAndInit();
             });
 
-            // Слайдеры (справа от кнопок)
             int sliderX = contentX + 130;
             this.addDrawableChild(new Slider(sliderX, contentY, 200, 18, "Радиус", 2.0f, 6.0f, (float) MainClient.legitAura.RANGE, value -> {
                 MainClient.legitAura.RANGE = value;
             }));
             
-            // ИСПРАВЛЕНО ТУТ: добавили (int) перед value
-            this.addDrawableChild(new Slider(sliderX, contentY + btnHeight + gap, 200, 18, "Задержка", 1.0f, 15.0f, (float) MainClient.legitAura.MIN_DELAY, value -> {
-                MainClient.legitAura.MIN_DELAY = (int) (float) value; // Явное приведение типа
+            this.addDrawableChild(new Slider(sliderX, contentY + btnHeight + gap, 200, 18, "Задержка", 1.0f, 20.0f, (float) MainClient.legitAura.MIN_DELAY, value -> {
+                MainClient.legitAura.MIN_DELAY = (int) (float) value;
                 if (MainClient.legitAura.MAX_DELAY < MainClient.legitAura.MIN_DELAY) {
-                    MainClient.legitAura.MAX_DELAY = MainClient.legitAura.MIN_DELAY + 5;
+                    MainClient.legitAura.MAX_DELAY = MainClient.legitAura.MIN_DELAY + 3;
                 }
             }));
 
@@ -65,6 +59,14 @@ public class ClickGUI extends Screen {
             });
             addButton("2D Radar: " + (MainClient.radarHack.isEnabled() ? "ON" : "OFF"), contentX, contentY + btnHeight + gap, 110, () -> {
                 MainClient.radarHack.toggle();
+                this.clearAndInit();
+            });
+            addButton("TrapRadar: " + (MainClient.trapRadar.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 110, () -> {
+                MainClient.trapRadar.toggle();
+                this.clearAndInit();
+            });
+            addButton("NoHurtCam: " + (MainClient.noHurtCam.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 3, 110, () -> {
+                MainClient.noHurtCam.toggle();
                 this.clearAndInit();
             });
         } else if (currentCategory.equals("Misc")) {
@@ -82,13 +84,11 @@ public class ClickGUI extends Screen {
             });
         }
 
-        // Кнопка закрытия внизу
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> this.close())
                 .dimensions(this.width / 2 - 50, startY + panelHeight - 25, 100, 20).build());
     }
 
     private void addTab(String name, int x, int y) {
-        int color = currentCategory.equals(name) ? 0xFFAA00AA : 0xFF555555; // Заглушка для цвета
         ButtonWidget tab = ButtonWidget.builder(Text.literal(name), b -> {
             currentCategory = name;
             this.clearAndInit();
@@ -113,7 +113,7 @@ public class ClickGUI extends Screen {
 
         context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0x90000000);
         context.drawBorder(startX, startY, panelWidth, panelHeight, 0xFFAA00AA);
-        context.drawCenteredTextWithShadow(this.textRenderer, "§d§lSHADOW §fCLIENT", this.width / 2, startY + 5, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, "§d§lSHADOW §fCLIENT", this.width / 2, startY + 8, 0xFFFFFF);
 
         super.render(context, mouseX, mouseY, delta);
     }
@@ -121,3 +121,4 @@ public class ClickGUI extends Screen {
     @Override
     public boolean shouldPause() { return false; }
 }
+            
