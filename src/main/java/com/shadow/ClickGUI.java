@@ -28,7 +28,6 @@ public class ClickGUI extends Screen {
         // --- КОНТЕНТ (ЗАВИСИТ ОТ ВКЛАДКИ) ---
         int contentX = startX + 10;
         int contentY = startY + 30;
-        int colWidth = 120;
         int btnHeight = 18;
         int gap = 4;
 
@@ -51,8 +50,9 @@ public class ClickGUI extends Screen {
                 MainClient.legitAura.RANGE = value;
             }));
             
+            // ИСПРАВЛЕНО ТУТ: добавили (int) перед value
             this.addDrawableChild(new Slider(sliderX, contentY + btnHeight + gap, 200, 18, "Задержка", 1.0f, 15.0f, (float) MainClient.legitAura.MIN_DELAY, value -> {
-                MainClient.legitAura.MIN_DELAY = (int) value;
+                MainClient.legitAura.MIN_DELAY = (int) (float) value; // Явное приведение типа
                 if (MainClient.legitAura.MAX_DELAY < MainClient.legitAura.MIN_DELAY) {
                     MainClient.legitAura.MAX_DELAY = MainClient.legitAura.MIN_DELAY + 5;
                 }
@@ -87,14 +87,11 @@ public class ClickGUI extends Screen {
                 .dimensions(this.width / 2 - 50, startY + panelHeight - 25, 100, 20).build());
     }
 
-    // Вспомогательный метод для создания вкладок
     private void addTab(String name, int x, int y) {
-        // Если вкладка активна, делаем ее фиолетовой, иначе серой
-        int color = currentCategory.equals(name) ? 0xFFAA00AA : 0xFF555555;
-        
+        int color = currentCategory.equals(name) ? 0xFFAA00AA : 0xFF555555; // Заглушка для цвета
         ButtonWidget tab = ButtonWidget.builder(Text.literal(name), b -> {
             currentCategory = name;
-            this.clearAndInit(); // Перезагружаем меню
+            this.clearAndInit();
         }).dimensions(x, y, 50, 16).build();
         
         this.addDrawableChild(tab);
@@ -114,11 +111,8 @@ public class ClickGUI extends Screen {
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
-        // Рисуем основную панель
         context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0x90000000);
         context.drawBorder(startX, startY, panelWidth, panelHeight, 0xFFAA00AA);
-
-        // Заголовок
         context.drawCenteredTextWithShadow(this.textRenderer, "§d§lSHADOW §fCLIENT", this.width / 2, startY + 5, 0xFFFFFF);
 
         super.render(context, mouseX, mouseY, delta);
