@@ -20,6 +20,9 @@ public class MainClient implements ClientModInitializer {
     public static AutoArmor autoArmor;
     public static LineRadar lineRadar;
     public static RadarHack radarHack;
+    public static NoHurtCam noHurtCam;
+    public static TrapRadar trapRadar;
+    public static XRay xray;
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
@@ -32,9 +35,13 @@ public class MainClient implements ClientModInitializer {
         autoArmor = new AutoArmor();
         lineRadar = new LineRadar();
         radarHack = new RadarHack();
+        noHurtCam = new NoHurtCam();
+        trapRadar = new TrapRadar();
+        xray = new XRay();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
+        modules.add(noHurtCam); modules.add(trapRadar); modules.add(xray);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
@@ -42,6 +49,12 @@ public class MainClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module m : modules) { if (m.isEnabled()) m.onTick(); }
+            
+            // NoHurtCam
+            if (noHurtCam != null && noHurtCam.isEnabled() && client.player != null) {
+                client.player.hurtTime = 0; 
+            }
+
             while (menuKey.wasPressed()) {
                 if (client.player != null) client.setScreen(new ClickGUI());
             }
@@ -52,6 +65,7 @@ public class MainClient implements ClientModInitializer {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player == null || mc.options.hudHidden) return;
 
+            // Красивая надпись при входе
             if (introTimer > 0 && introTimer < 80) {
                 String text = "ТЕНЕВОЙ КЛИЕНТ";
                 int width = mc.textRenderer.getWidth(text);
@@ -63,6 +77,7 @@ public class MainClient implements ClientModInitializer {
                 drawContext.drawTextWithShadow(mc.textRenderer, text, centerX, centerY, color);
             }
 
+            // HUD модулей
             drawContext.fill(5, 5, 125, 18, 0x60000000); 
             drawContext.drawTextWithShadow(mc.textRenderer, "§d§lТеневой §fКлиент", 8, 8, 0xFFFFFF);
             int y = 25;
@@ -73,9 +88,27 @@ public class MainClient implements ClientModInitializer {
                     y += 12;
                 }
             }
+
+            // Радар
             if (radarHack.isEnabled()) radarHack.render(drawContext, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+            
+            // TargetHUD
+            TargetHUD.render(drawContext, mc);
+
+            // TrapRadar
+            if (trapRadar.isEnabled()) {
+                String trapText = trapRadar.getTrapInfo();
+                if (!trapText.isEmpty()) {
+                    int trapY = 150;
+                    for (String line : trapText.split("\n")) {
+                        drawContext.drawTextWithShadow(mc.textRenderer, line, 10, trapY, 0xFFFFFF);
+                        trapY += 10;
+                    }
+                }
+            }
         });
 
+        // LineRadar
         WorldRenderEvents.END.register((context) -> {
             if (lineRadar.isEnabled()) {
                 lineRadar.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
