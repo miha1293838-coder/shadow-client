@@ -50,7 +50,7 @@ public class MainClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module m : modules) { if (m.isEnabled()) m.onTick(); }
             
-            // NoHurtCam
+            // NoHurtCam (отключение тряски)
             if (noHurtCam != null && noHurtCam.isEnabled() && client.player != null) {
                 client.player.hurtTime = 0; 
             }
@@ -65,7 +65,7 @@ public class MainClient implements ClientModInitializer {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player == null || mc.options.hudHidden) return;
 
-            // Красивая надпись при входе
+            // Надпись при входе
             if (introTimer > 0 && introTimer < 80) {
                 String text = "ТЕНЕВОЙ КЛИЕНТ";
                 int width = mc.textRenderer.getWidth(text);
@@ -77,7 +77,7 @@ public class MainClient implements ClientModInitializer {
                 drawContext.drawTextWithShadow(mc.textRenderer, text, centerX, centerY, color);
             }
 
-            // HUD модулей
+            // HUD
             drawContext.fill(5, 5, 125, 18, 0x60000000); 
             drawContext.drawTextWithShadow(mc.textRenderer, "§d§lТеневой §fКлиент", 8, 8, 0xFFFFFF);
             int y = 25;
@@ -89,9 +89,10 @@ public class MainClient implements ClientModInitializer {
                 }
             }
 
-            // Радар
+            // Радары
             if (radarHack.isEnabled()) radarHack.render(drawContext, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
-            
+            if (lineRadar.isEnabled()) lineRadar.render(null, null, 0); // LineRadar работает в WorldRenderEvents, тут заглушка
+
             // TargetHUD
             TargetHUD.render(drawContext, mc);
 
