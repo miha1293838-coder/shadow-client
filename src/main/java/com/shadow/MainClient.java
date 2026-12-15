@@ -23,6 +23,14 @@ public class MainClient implements ClientModInitializer {
     public static NoHurtCam noHurtCam;
     public static TrapRadar trapRadar;
     public static XRay xray;
+    public static Fly fly;
+    public static Speed speed;
+    public static NoFall noFall;
+    public static Step step;
+    public static SafeWalk safeWalk;
+    public static Jesus jesus;
+    public static LongJump longJump;
+    public static Criticals criticals;
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
@@ -38,10 +46,21 @@ public class MainClient implements ClientModInitializer {
         noHurtCam = new NoHurtCam();
         trapRadar = new TrapRadar();
         xray = new XRay();
+        fly = new Fly();
+        speed = new Speed();
+        noFall = new NoFall();
+        step = new Step();
+        safeWalk = new SafeWalk();
+        jesus = new Jesus();
+        longJump = new LongJump();
+        criticals = new Criticals();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
         modules.add(noHurtCam); modules.add(trapRadar); modules.add(xray);
+        modules.add(fly); modules.add(speed); modules.add(noFall);
+        modules.add(step); modules.add(safeWalk); modules.add(jesus);
+        modules.add(longJump); modules.add(criticals);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
@@ -49,12 +68,9 @@ public class MainClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module m : modules) { if (m.isEnabled()) m.onTick(); }
-            
-            // NoHurtCam (отключение тряски)
             if (noHurtCam != null && noHurtCam.isEnabled() && client.player != null) {
-                client.player.hurtTime = 0; 
+                client.player.hurtTime = 0;
             }
-
             while (menuKey.wasPressed()) {
                 if (client.player != null) client.setScreen(new ClickGUI());
             }
@@ -65,7 +81,6 @@ public class MainClient implements ClientModInitializer {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player == null || mc.options.hudHidden) return;
 
-            // Надпись при входе
             if (introTimer > 0 && introTimer < 80) {
                 String text = "ТЕНЕВОЙ КЛИЕНТ";
                 int width = mc.textRenderer.getWidth(text);
@@ -77,7 +92,6 @@ public class MainClient implements ClientModInitializer {
                 drawContext.drawTextWithShadow(mc.textRenderer, text, centerX, centerY, color);
             }
 
-            // HUD
             drawContext.fill(5, 5, 125, 18, 0x60000000); 
             drawContext.drawTextWithShadow(mc.textRenderer, "§d§lТеневой §fКлиент", 8, 8, 0xFFFFFF);
             int y = 25;
@@ -88,15 +102,8 @@ public class MainClient implements ClientModInitializer {
                     y += 12;
                 }
             }
-
-            // Радары
             if (radarHack.isEnabled()) radarHack.render(drawContext, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
-            if (lineRadar.isEnabled()) lineRadar.render(null, null, 0); // LineRadar работает в WorldRenderEvents, тут заглушка
-
-            // TargetHUD
             TargetHUD.render(drawContext, mc);
-
-            // TrapRadar
             if (trapRadar.isEnabled()) {
                 String trapText = trapRadar.getTrapInfo();
                 if (!trapText.isEmpty()) {
@@ -109,7 +116,6 @@ public class MainClient implements ClientModInitializer {
             }
         });
 
-        // LineRadar
         WorldRenderEvents.END.register((context) -> {
             if (lineRadar.isEnabled()) {
                 lineRadar.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
