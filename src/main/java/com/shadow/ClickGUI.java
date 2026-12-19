@@ -1,4 +1,4 @@
-package com.shadow;
+ package com.shadow;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -86,20 +86,20 @@ public class ClickGUI extends Screen {
                 MainClient.fly.toggle();
                 this.clearAndInit();
             });
-            addButton("§cStep [BAN]§r: " + (MainClient.step.isEnabled() ? "ON" : "OFF"), contentX, contentY + btnHeight + gap, 110, () -> {
-                MainClient.step.toggle();
-                this.clearAndInit();
-            });
-            addButton("NoFall: " + (MainClient.noFall.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 110, () -> {
+            addButton("NoFall: " + (MainClient.noFall.isEnabled() ? "ON" : "OFF"), contentX, contentY + btnHeight + gap, 110, () -> {
                 MainClient.noFall.toggle();
                 this.clearAndInit();
             });
-            addButton("SafeWalk: " + (MainClient.safeWalk.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 3, 110, () -> {
+            addButton("SafeWalk: " + (MainClient.safeWalk.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 110, () -> {
                 MainClient.safeWalk.toggle();
                 this.clearAndInit();
             });
-            addButton("§cJesus [BAN]§r: " + (MainClient.jesus.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 4, 110, () -> {
+            addButton("§cJesus [BAN]§r: " + (MainClient.jesus.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 3, 110, () -> {
                 MainClient.jesus.toggle();
+                this.clearAndInit();
+            });
+            addButton("Bridging: " + (MainClient.bridging.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 4, 110, () -> {
+                MainClient.bridging.toggle();
                 this.clearAndInit();
             });
         }
