@@ -25,10 +25,9 @@ public class MainClient implements ClientModInitializer {
     public static XRay xray;
     public static Fly fly;
     public static NoFall noFall;
-    public static Step step;
     public static SafeWalk safeWalk;
     public static Jesus jesus;
-    public static Criticals criticals;
+    public static Bridging bridging;
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
@@ -46,16 +45,15 @@ public class MainClient implements ClientModInitializer {
         xray = new XRay();
         fly = new Fly();
         noFall = new NoFall();
-        step = new Step();
         safeWalk = new SafeWalk();
         jesus = new Jesus();
-        criticals = new Criticals();
+        bridging = new Bridging();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
         modules.add(noHurtCam); modules.add(trapRadar); modules.add(xray);
-        modules.add(fly); modules.add(noFall); modules.add(step);
-        modules.add(safeWalk); modules.add(jesus); modules.add(criticals);
+        modules.add(fly); modules.add(noFall); modules.add(safeWalk);
+        modules.add(jesus); modules.add(bridging);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
