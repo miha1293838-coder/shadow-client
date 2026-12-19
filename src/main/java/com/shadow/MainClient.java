@@ -24,12 +24,10 @@ public class MainClient implements ClientModInitializer {
     public static TrapRadar trapRadar;
     public static XRay xray;
     public static Fly fly;
-    public static Speed speed;
     public static NoFall noFall;
     public static Step step;
     public static SafeWalk safeWalk;
     public static Jesus jesus;
-    public static LongJump longJump;
     public static Criticals criticals;
 
     private static KeyBinding menuKey;
@@ -47,20 +45,17 @@ public class MainClient implements ClientModInitializer {
         trapRadar = new TrapRadar();
         xray = new XRay();
         fly = new Fly();
-        speed = new Speed();
         noFall = new NoFall();
         step = new Step();
         safeWalk = new SafeWalk();
         jesus = new Jesus();
-        longJump = new LongJump();
         criticals = new Criticals();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
         modules.add(noHurtCam); modules.add(trapRadar); modules.add(xray);
-        modules.add(fly); modules.add(speed); modules.add(noFall);
-        modules.add(step); modules.add(safeWalk); modules.add(jesus);
-        modules.add(longJump); modules.add(criticals);
+        modules.add(fly); modules.add(noFall); modules.add(step);
+        modules.add(safeWalk); modules.add(jesus); modules.add(criticals);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
