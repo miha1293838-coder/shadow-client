@@ -13,7 +13,7 @@ public class ClickGUI extends Screen {
     @Override
     protected void init() {
         int panelWidth = 400;
-        int panelHeight = 250;
+        int panelHeight = 280;
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
@@ -23,6 +23,7 @@ public class ClickGUI extends Screen {
         addTab("Combat", tabX, tabY);
         addTab("Visuals", tabX + 60, tabY);
         addTab("Misc", tabX + 120, tabY);
+        addTab("Movement", tabX + 180, tabY);
 
         int contentX = startX + 10;
         int contentY = startY + 35;
@@ -34,17 +35,15 @@ public class ClickGUI extends Screen {
                 MainClient.legitAura.toggle();
                 this.clearAndInit();
             });
-            
             addButton("Режим: " + MainClient.legitAura.mode, contentX, contentY + btnHeight + gap, 110, () -> {
                 MainClient.legitAura.toggleMode();
                 this.clearAndInit();
             });
-
+            
             int sliderX = contentX + 130;
             this.addDrawableChild(new Slider(sliderX, contentY, 200, 18, "Радиус", 2.0f, 6.0f, (float) MainClient.legitAura.RANGE, value -> {
                 MainClient.legitAura.RANGE = value;
             }));
-            
             this.addDrawableChild(new Slider(sliderX, contentY + btnHeight + gap, 200, 18, "Задержка", 1.0f, 20.0f, (float) MainClient.legitAura.MIN_DELAY, value -> {
                 MainClient.legitAura.MIN_DELAY = (int) (float) value;
                 if (MainClient.legitAura.MAX_DELAY < MainClient.legitAura.MIN_DELAY) {
@@ -82,6 +81,27 @@ public class ClickGUI extends Screen {
                 MainClient.autoArmor.toggle();
                 this.clearAndInit();
             });
+        } else if (currentCategory.equals("Movement")) {
+            addButton("§cFly [BAN]§r: " + (MainClient.fly.isEnabled() ? "ON" : "OFF"), contentX, contentY, 110, () -> {
+                MainClient.fly.toggle();
+                this.clearAndInit();
+            });
+            addButton("§cStep [BAN]§r: " + (MainClient.step.isEnabled() ? "ON" : "OFF"), contentX, contentY + btnHeight + gap, 110, () -> {
+                MainClient.step.toggle();
+                this.clearAndInit();
+            });
+            addButton("NoFall: " + (MainClient.noFall.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 110, () -> {
+                MainClient.noFall.toggle();
+                this.clearAndInit();
+            });
+            addButton("SafeWalk: " + (MainClient.safeWalk.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 3, 110, () -> {
+                MainClient.safeWalk.toggle();
+                this.clearAndInit();
+            });
+            addButton("§cJesus [BAN]§r: " + (MainClient.jesus.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 4, 110, () -> {
+                MainClient.jesus.toggle();
+                this.clearAndInit();
+            });
         }
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> this.close())
@@ -107,7 +127,7 @@ public class ClickGUI extends Screen {
         this.renderBackground(context, mouseX, mouseY, delta);
         
         int panelWidth = 400;
-        int panelHeight = 250;
+        int panelHeight = 280;
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
@@ -115,10 +135,11 @@ public class ClickGUI extends Screen {
         context.drawBorder(startX, startY, panelWidth, panelHeight, 0xFFAA00AA);
         context.drawCenteredTextWithShadow(this.textRenderer, "§d§lSHADOW §fCLIENT", this.width / 2, startY + 8, 0xFFFFFF);
 
+        context.drawTextWithShadow(this.textRenderer, "§c[!] Модули с [BAN] палятся на серверах", startX + 10, startY + panelHeight - 12, 0xFF5555);
+
         super.render(context, mouseX, mouseY, delta);
     }
     
     @Override
     public boolean shouldPause() { return false; }
 }
-            
