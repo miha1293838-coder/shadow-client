@@ -1,4 +1,4 @@
- package com.shadow;
+package com.shadow;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -7,19 +7,20 @@ import net.minecraft.text.Text;
 
 public class ClickGUI extends Screen {
     private String currentCategory = "Combat";
+    private float rainbow = 0f;
 
     public ClickGUI() { super(Text.literal("Shadow Client")); }
 
     @Override
     protected void init() {
         int panelWidth = 400;
-        int panelHeight = 280;
+        int panelHeight = 300;
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
         int tabY = startY + 5;
         int tabX = startX + 10;
-        
+
         addTab("Combat", tabX, tabY);
         addTab("Visuals", tabX + 60, tabY);
         addTab("Misc", tabX + 120, tabY);
@@ -39,7 +40,7 @@ public class ClickGUI extends Screen {
                 MainClient.legitAura.toggleMode();
                 this.clearAndInit();
             });
-            
+
             int sliderX = contentX + 130;
             this.addDrawableChild(new Slider(sliderX, contentY, 200, 18, "Радиус", 2.0f, 6.0f, (float) MainClient.legitAura.RANGE, value -> {
                 MainClient.legitAura.RANGE = value;
@@ -98,7 +99,7 @@ public class ClickGUI extends Screen {
                 MainClient.jesus.toggle();
                 this.clearAndInit();
             });
-            addButton("Bridging: " + (MainClient.bridging.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 4, 110, () -> {
+            addButton("Bridging [BAN]: " + (MainClient.bridging.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 4, 110, () -> {
                 MainClient.bridging.toggle();
                 this.clearAndInit();
             });
@@ -113,7 +114,6 @@ public class ClickGUI extends Screen {
             currentCategory = name;
             this.clearAndInit();
         }).dimensions(x, y, 50, 16).build();
-        
         this.addDrawableChild(tab);
     }
 
@@ -125,21 +125,29 @@ public class ClickGUI extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
-        
+
         int panelWidth = 400;
-        int panelHeight = 280;
+        int panelHeight = 300;
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
-        context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0x90000000);
-        context.drawBorder(startX, startY, panelWidth, panelHeight, 0xFFAA00AA);
+        // Переливающийся фон (радуга)
+        rainbow += delta * 2f;
+        int r = (int) (Math.sin(rainbow) * 127 + 128);
+        int g = (int) (Math.sin(rainbow + 2) * 127 + 128);
+        int b = (int) (Math.sin(rainbow + 4) * 127 + 128);
+        int bgColor = (0xAA << 24) | (r << 16) | (g << 8) | b;
+
+        context.fill(startX, startY, startX + panelWidth, startY + panelHeight, bgColor);
+        context.drawBorder(startX, startY, panelWidth, panelHeight, 0xFFFFFFFF);
         context.drawCenteredTextWithShadow(this.textRenderer, "§d§lSHADOW §fCLIENT", this.width / 2, startY + 8, 0xFFFFFF);
 
+        // Предупреждение
         context.drawTextWithShadow(this.textRenderer, "§c[!] Модули с [BAN] палятся на серверах", startX + 10, startY + panelHeight - 12, 0xFF5555);
 
         super.render(context, mouseX, mouseY, delta);
     }
-    
+
     @Override
     public boolean shouldPause() { return false; }
 }
