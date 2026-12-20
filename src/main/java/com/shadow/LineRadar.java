@@ -17,9 +17,9 @@ public class LineRadar extends Module {
     public void render(MatrixStack matrices, Camera camera, float tickDelta) {
         if (!isEnabled() || mc.world == null || mc.player == null) return;
 
+        // НЕ отключаем depth test — линии не видны сквозь стены (легитно)
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
 
         Tessellator tessellator = Tessellator.getInstance();
@@ -31,24 +31,27 @@ public class LineRadar extends Module {
 
         for (Entity entity : mc.world.getEntities()) {
             if (entity instanceof PlayerEntity && entity != mc.player && entity.isAlive()) {
+                // Ограничение дистанции — только в радиусе 30 блоков
+                if (mc.player.distanceTo(entity) > 30.0) continue;
+
                 Vec3d targetPos = entity.getPos();
 
                 double x1 = playerPos.x - cameraPos.x;
-                double y1 = playerPos.y + mc.player.getHeight() / 2 - cameraPos.y;
+                double y1 = playerPos.y + mc.player.getEyeHeight(mc.player.getPose()) - cameraPos.y;
                 double z1 = playerPos.z - cameraPos.z;
 
                 double x2 = targetPos.x - cameraPos.x;
                 double y2 = targetPos.y + entity.getHeight() / 2 - cameraPos.y;
                 double z2 = targetPos.z - cameraPos.z;
 
-                buffer.vertex(matrix, (float) x1, (float) y1, (float) z1).color(255, 0, 0, 150);
-                buffer.vertex(matrix, (float) x2, (float) y2, (float) z2).color(255, 0, 0, 150);
+                // Фиолетовый цвет, полупрозрачный
+                buffer.vertex(matrix, (float) x1, (float) y1, (float) z1).color(170, 0, 255, 120);
+                buffer.vertex(matrix, (float) x2, (float) y2, (float) z2).color(170, 0, 255, 120);
             }
         }
 
         BufferRenderer.drawWithGlobalProgram(buffer.end());
 
-        RenderSystem.enableDepthTest();
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }
