@@ -28,6 +28,7 @@ public class MainClient implements ClientModInitializer {
     public static SafeWalk safeWalk;
     public static Jesus jesus;
     public static Bridging bridging;
+    public static KillEffects killEffects; // <-- добавлено
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
@@ -48,12 +49,13 @@ public class MainClient implements ClientModInitializer {
         safeWalk = new SafeWalk();
         jesus = new Jesus();
         bridging = new Bridging();
+        killEffects = new KillEffects(); // <-- добавлено
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
         modules.add(noHurtCam); modules.add(trapRadar); modules.add(xray);
         modules.add(fly); modules.add(noFall); modules.add(safeWalk);
-        modules.add(jesus); modules.add(bridging);
+        modules.add(jesus); modules.add(bridging); modules.add(killEffects); // <-- добавлено
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
