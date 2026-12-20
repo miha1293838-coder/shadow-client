@@ -8,11 +8,14 @@ import net.minecraft.text.Text;
 public class ClickGUI extends Screen {
     private String currentCategory = "Combat";
     private float rainbow = 0f;
+    private long openTime = 0;
 
     public ClickGUI() { super(Text.literal("Shadow Client")); }
 
     @Override
     protected void init() {
+        openTime = System.currentTimeMillis();
+
         int panelWidth = 400;
         int panelHeight = 300;
         int startX = (this.width - panelWidth) / 2;
@@ -51,7 +54,6 @@ public class ClickGUI extends Screen {
                     MainClient.legitAura.MAX_DELAY = MainClient.legitAura.MIN_DELAY + 3;
                 }
             }));
-
         } else if (currentCategory.equals("Visuals")) {
             addButton("Line Radar: " + (MainClient.lineRadar.isEnabled() ? "ON" : "OFF"), contentX, contentY, 110, () -> {
                 MainClient.lineRadar.toggle();
@@ -131,18 +133,26 @@ public class ClickGUI extends Screen {
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
-        // Переливающийся фон (радуга)
+        // Плавное появление (от 0 до 1 за 300мс)
+        float openProgress = Math.min(1f, (System.currentTimeMillis() - openTime) / 300f);
+
+        // Переливающийся фон
         rainbow += delta * 2f;
         int r = (int) (Math.sin(rainbow) * 127 + 128);
         int g = (int) (Math.sin(rainbow + 2) * 127 + 128);
         int b = (int) (Math.sin(rainbow + 4) * 127 + 128);
         int bgColor = (0xAA << 24) | (r << 16) | (g << 8) | b;
 
-        context.fill(startX, startY, startX + panelWidth, startY + panelHeight, bgColor);
-        context.drawBorder(startX, startY, panelWidth, panelHeight, 0xFFFFFFFF);
+        // Анимация масштаба (плавное появление)
+        int finalWidth = (int) (panelWidth * openProgress);
+        int finalHeight = (int) (panelHeight * openProgress);
+        int finalX = startX + (panelWidth - finalWidth) / 2;
+        int finalY = startY + (panelHeight - finalHeight) / 2;
+
+        context.fill(finalX, finalY, finalX + finalWidth, finalY + finalHeight, bgColor);
+        context.drawBorder(finalX, finalY, finalWidth, finalHeight, 0xFFFFFFFF);
         context.drawCenteredTextWithShadow(this.textRenderer, "§d§lSHADOW §fCLIENT", this.width / 2, startY + 8, 0xFFFFFF);
 
-        // Предупреждение
         context.drawTextWithShadow(this.textRenderer, "§c[!] Модули с [BAN] палятся на серверах", startX + 10, startY + panelHeight - 12, 0xFF5555);
 
         super.render(context, mouseX, mouseY, delta);
