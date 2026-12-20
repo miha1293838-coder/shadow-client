@@ -7,15 +7,11 @@ import net.minecraft.text.Text;
 
 public class ClickGUI extends Screen {
     private String currentCategory = "Combat";
-    private float rainbow = 0f;
-    private long openTime = 0;
 
     public ClickGUI() { super(Text.literal("Shadow Client")); }
 
     @Override
     protected void init() {
-        openTime = System.currentTimeMillis();
-
         int panelWidth = 400;
         int panelHeight = 300;
         int startX = (this.width - panelWidth) / 2;
@@ -69,6 +65,10 @@ public class ClickGUI extends Screen {
             });
             addButton("NoHurtCam: " + (MainClient.noHurtCam.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 3, 110, () -> {
                 MainClient.noHurtCam.toggle();
+                this.clearAndInit();
+            });
+            addButton("TargetESP: " + (MainClient.targetESP.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 4, 110, () -> {
+                MainClient.targetESP.toggle();
                 this.clearAndInit();
             });
         } else if (currentCategory.equals("Misc")) {
@@ -133,24 +133,8 @@ public class ClickGUI extends Screen {
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
-        // Плавное появление (от 0 до 1 за 300мс)
-        float openProgress = Math.min(1f, (System.currentTimeMillis() - openTime) / 300f);
-
-        // Переливающийся фон
-        rainbow += delta * 2f;
-        int r = (int) (Math.sin(rainbow) * 127 + 128);
-        int g = (int) (Math.sin(rainbow + 2) * 127 + 128);
-        int b = (int) (Math.sin(rainbow + 4) * 127 + 128);
-        int bgColor = (0xAA << 24) | (r << 16) | (g << 8) | b;
-
-        // Анимация масштаба (плавное появление)
-        int finalWidth = (int) (panelWidth * openProgress);
-        int finalHeight = (int) (panelHeight * openProgress);
-        int finalX = startX + (panelWidth - finalWidth) / 2;
-        int finalY = startY + (panelHeight - finalHeight) / 2;
-
-        context.fill(finalX, finalY, finalX + finalWidth, finalY + finalHeight, bgColor);
-        context.drawBorder(finalX, finalY, finalWidth, finalHeight, 0xFFFFFFFF);
+        context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0x90000000);
+        context.drawBorder(startX, startY, panelWidth, panelHeight, 0xFFAA00AA);
         context.drawCenteredTextWithShadow(this.textRenderer, "§d§lSHADOW §fCLIENT", this.width / 2, startY + 8, 0xFFFFFF);
 
         context.drawTextWithShadow(this.textRenderer, "§c[!] Модули с [BAN] палятся на серверах", startX + 10, startY + panelHeight - 12, 0xFF5555);
