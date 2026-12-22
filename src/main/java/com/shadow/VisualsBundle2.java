@@ -19,12 +19,12 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
-public class VisualsBundle extends Module {
+public class VisualsBundle2 extends Module {
     private long lastCpsTime = 0;
     private int cps = 0;
 
-    public VisualsBundle() {
-        super("VisualsBundle", false);
+    public VisualsBundle2() {
+        super("VisualsBundle2", false);
     }
 
     public void render(MatrixStack matrices, Camera camera, float tickDelta) {
@@ -48,16 +48,14 @@ public class VisualsBundle extends Module {
         // 1-6: визуалы по игрокам
         for (Entity entity : mc.world.getEntities()) {
             if (entity instanceof PlayerEntity && entity != mc.player && entity.isAlive()) {
-                drawBox(buffer, matrix, entity.getBoundingBox(), cameraPos, 170, 0, 255, alpha); // PulseESP
-                drawLine(buffer, matrix, playerPos, entity.getPos().add(0, entity.getHeight()/2, 0), cameraPos, 170, 0, 255, alpha); // PulseTracers
-                drawCircle(buffer, matrix, entity.getX() - cameraPos.x, entity.getY() - cameraPos.y + 0.05, entity.getZ() - cameraPos.z, 0.5f + pulse * 0.1f, 170, 0, 255, alpha); // PlayerCircles
-                drawCircle(buffer, matrix, entity.getX() - cameraPos.x, entity.getY() - cameraPos.y + entity.getHeight() + 0.3, entity.getZ() - cameraPos.z, 0.4f + pulse * 0.1f, 170, 0, 255, alpha); // ChinaHat
-                drawLine(buffer, matrix, entity.getPos().add(0, entity.getHeight() + 0.5, 0), entity.getPos().add(0, entity.getHeight() + 3.5, 0), cameraPos, 170, 0, 255, alpha); // VerticalBeam
-                drawLine(buffer, matrix, entity.getPos().add(0, 1.5, 0), entity.getPos().add(0, 2.5, 0), cameraPos, 255, 0, 0, alpha); // HealthRings (упрощенно)
-                // DirectionLines
+                drawBox(buffer, matrix, entity.getBoundingBox(), cameraPos, 170, 0, 255, alpha);
+                drawLine(buffer, matrix, playerPos, entity.getPos().add(0, entity.getHeight()/2, 0), cameraPos, 170, 0, 255, alpha);
+                drawCircle(buffer, matrix, entity.getX() - cameraPos.x, entity.getY() - cameraPos.y + 0.05, entity.getZ() - cameraPos.z, 0.5f + pulse * 0.1f, 170, 0, 255, alpha);
+                drawCircle(buffer, matrix, entity.getX() - cameraPos.x, entity.getY() - cameraPos.y + entity.getHeight() + 0.3, entity.getZ() - cameraPos.z, 0.4f + pulse * 0.1f, 170, 0, 255, alpha);
+                drawLine(buffer, matrix, entity.getPos().add(0, entity.getHeight() + 0.5, 0), entity.getPos().add(0, entity.getHeight() + 3.5, 0), cameraPos, 170, 0, 255, alpha);
+                drawLine(buffer, matrix, entity.getPos().add(0, 1.5, 0), entity.getPos().add(0, 2.5, 0), cameraPos, 255, 0, 0, alpha);
                 Vec3d look = entity.getRotationVec(1.0f);
                 drawLine(buffer, matrix, entity.getEyePos(), entity.getEyePos().add(look.multiply(2.0)), cameraPos, 0, 255, 255, alpha);
-                // VelocityLines
                 Vec3d vel = entity.getVelocity();
                 drawLine(buffer, matrix, entity.getPos(), entity.getPos().add(vel.multiply(5.0)), cameraPos, 255, 255, 0, alpha);
             }
@@ -69,7 +67,7 @@ public class VisualsBundle extends Module {
             if (target instanceof LivingEntity && target != mc.player) {
                 drawBox(buffer, matrix, target.getBoundingBox(), cameraPos, 170, 0, 255, 200);
                 drawLine(buffer, matrix, playerPos, target.getPos().add(0, target.getHeight()/2, 0), cameraPos, 170, 0, 255, 200);
-                drawLine(buffer, matrix, target.getPos(), target.getPos().add(0, 3, 0), cameraPos, 170, 0, 255, 200); // TargetBeam
+                drawLine(buffer, matrix, target.getPos(), target.getPos().add(0, 3, 0), cameraPos, 170, 0, 255, 200);
             }
         }
 
@@ -87,7 +85,7 @@ public class VisualsBundle extends Module {
             drawLine(buffer, matrix, playerPos, item.getPos().add(0, 0.2, 0), cameraPos, 255, 255, 0, alpha);
         }
 
-        // 12: ChestESP (радиус 4)
+        // 12: ChestESP
         BlockPos ppos = mc.player.getBlockPos();
         for (int dx = -4; dx <= 4; dx++) {
             for (int dy = -2; dy <= 2; dy++) {
@@ -100,7 +98,7 @@ public class VisualsBundle extends Module {
             }
         }
 
-        // 13: PulseHalo (круг под собой)
+        // 13: PulseHalo
         drawCircle(buffer, matrix, playerPos.x - cameraPos.x, playerPos.y - cameraPos.y + 0.05, playerPos.z - cameraPos.z, 0.6f + pulse * 0.2f, 170, 0, 255, alpha);
 
         // 14: JumpCircles
@@ -113,13 +111,13 @@ public class VisualsBundle extends Module {
             drawCircle(buffer, matrix, playerPos.x - cameraPos.x, playerPos.y - cameraPos.y + 0.02, playerPos.z - cameraPos.z, 0.3f, 0, 255, 255, 120);
         }
 
-        // 16: HaloRing (кольцо над собой)
+        // 16: HaloRing
         drawCircle(buffer, matrix, playerPos.x - cameraPos.x, playerPos.y - cameraPos.y + 2.2, playerPos.z - cameraPos.z, 0.5f, 255, 0, 255, alpha);
 
-        // 17: GroundRing (кольцо на земле)
+        // 17: GroundRing
         drawCircle(buffer, matrix, playerPos.x - cameraPos.x, playerPos.y - cameraPos.y + 0.01, playerPos.z - cameraPos.z, 0.8f, 0, 255, 0, alpha);
 
-        // 18: DamageIndicator (кресты над ранеными)
+        // 18: DamageIndicator
         for (Entity entity : mc.world.getEntities()) {
             if (entity instanceof LivingEntity living && entity != mc.player && living.isAlive() && living.hurtTime > 0) {
                 double x = living.getX() - cameraPos.x;
@@ -132,20 +130,20 @@ public class VisualsBundle extends Module {
             }
         }
 
-        // 19: RadarLines (радиус 20)
+        // 19: RadarLines
         for (Entity entity : mc.world.getEntities()) {
             if (entity instanceof PlayerEntity && entity != mc.player && entity.isAlive() && mc.player.distanceTo(entity) <= 20) {
                 drawLine(buffer, matrix, playerPos, entity.getPos().add(0, entity.getHeight()/2, 0), cameraPos, 255, 0, 255, alpha);
             }
         }
 
-        // 20: EntityBoxes (все сущности в радиусе 15)
+        // 20: EntityBoxes
         Box entBox = mc.player.getBoundingBox().expand(15);
         for (Entity entity : mc.world.getEntitiesByClass(Entity.class, entBox, e -> e != mc.player && e.isAlive())) {
             drawBox(buffer, matrix, entity.getBoundingBox(), cameraPos, 0, 255, 255, 120);
         }
 
-        // 21: EntityLines (линии ко всем сущностям в радиусе 15)
+        // 21: EntityLines
         for (Entity entity : mc.world.getEntitiesByClass(Entity.class, entBox, e -> e != mc.player && e.isAlive())) {
             drawLine(buffer, matrix, playerPos, entity.getPos(), cameraPos, 0, 255, 255, 120);
         }
@@ -157,25 +155,17 @@ public class VisualsBundle extends Module {
         RenderSystem.disableBlend();
     }
 
-    // ---------- HUD-визуалы (8 штук) ----------
     public void renderHud(DrawContext context, MinecraftClient mc) {
         if (!isEnabled() || mc.player == null || mc.options.hudHidden) return;
 
-        // 22: RainbowHUD
         float hue = (System.currentTimeMillis() % 3000) / 3000f;
         int rainbow = java.awt.Color.HSBtoRGB(hue, 1f, 1f);
         context.drawTextWithShadow(mc.textRenderer, "§lSHADOW CLIENT", 10, 10, rainbow);
 
-        // 23: Watermark
         context.drawTextWithShadow(mc.textRenderer, "§dShadow §fClient §7v1.0", 10, 22, 0xFFFFFF);
-
-        // 24: Coords
         context.drawTextWithShadow(mc.textRenderer, "XYZ: " + mc.player.getBlockX() + " " + mc.player.getBlockY() + " " + mc.player.getBlockZ(), 10, 34, 0xFFFFFF);
-
-        // 25: FPS
         context.drawTextWithShadow(mc.textRenderer, "FPS: " + mc.getCurrentFps(), 10, 46, 0xFFFFFF);
 
-        // 26: Ping
         int ping = 0;
         if (mc.getNetworkHandler() != null && mc.player != null) {
             var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
@@ -183,26 +173,21 @@ public class VisualsBundle extends Module {
         }
         context.drawTextWithShadow(mc.textRenderer, "Ping: " + ping + " ms", 10, 58, 0xFFFFFF);
 
-        // 27: ArmorHUD
         for (int i = 0; i < 4; i++) {
             ItemStack armor = mc.player.getInventory().getArmorStack(i);
             if (!armor.isEmpty()) context.drawItem(armor, 10 + i * 20, 70);
         }
-
-        // 28: InventoryHUD
         for (int i = 0; i < 9; i++) {
             ItemStack stack = mc.player.getInventory().getStack(i);
             if (!stack.isEmpty()) context.drawItem(stack, 10 + i * 20, 100);
         }
 
-        // 29: TotemCounter
         int totems = 0;
         for (int i = 0; i < 36; i++) {
             if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) totems++;
         }
         context.drawTextWithShadow(mc.textRenderer, "Totems: " + totems, 10, 125, 0xFFAA00);
 
-        // 30: CPS (упрощенно)
         if (mc.options.attackKey.isPressed() && System.currentTimeMillis() - lastCpsTime > 50) {
             cps++;
             lastCpsTime = System.currentTimeMillis();
@@ -211,11 +196,9 @@ public class VisualsBundle extends Module {
         context.drawTextWithShadow(mc.textRenderer, "CPS: " + cps, 10, 137, 0xFFFFFF);
     }
 
-    // ---------- Вспомогательные методы ----------
     private void drawBox(BufferBuilder buffer, Matrix4f matrix, Box box, Vec3d cam, int r, int g, int b, int a) {
         double minX = box.minX - cam.x, minY = box.minY - cam.y, minZ = box.minZ - cam.z;
         double maxX = box.maxX - cam.x, maxY = box.maxY - cam.y, maxZ = box.maxZ - cam.z;
-        // нижняя грань
         buffer.vertex(matrix, (float)minX, (float)minY, (float)minZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)maxX, (float)minY, (float)minZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)maxX, (float)minY, (float)minZ).color(r,g,b,a);
@@ -224,7 +207,6 @@ public class VisualsBundle extends Module {
         buffer.vertex(matrix, (float)minX, (float)minY, (float)maxZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)minX, (float)minY, (float)maxZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)minX, (float)minY, (float)minZ).color(r,g,b,a);
-        // верхняя грань
         buffer.vertex(matrix, (float)minX, (float)maxY, (float)minZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)maxX, (float)maxY, (float)minZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)maxX, (float)maxY, (float)minZ).color(r,g,b,a);
@@ -233,7 +215,6 @@ public class VisualsBundle extends Module {
         buffer.vertex(matrix, (float)minX, (float)maxY, (float)maxZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)minX, (float)maxY, (float)maxZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)minX, (float)maxY, (float)minZ).color(r,g,b,a);
-        // рёбра
         buffer.vertex(matrix, (float)minX, (float)minY, (float)minZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)minX, (float)maxY, (float)minZ).color(r,g,b,a);
         buffer.vertex(matrix, (float)maxX, (float)minY, (float)minZ).color(r,g,b,a);
