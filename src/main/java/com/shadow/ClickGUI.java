@@ -87,6 +87,10 @@ public class ClickGUI extends Screen {
                 MainClient.chinaHat.toggle();
                 this.clearAndInit();
             });
+            addButton("VisualsBundle: " + (MainClient.visualsBundle.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 9, 110, () -> {
+                MainClient.visualsBundle.toggle();
+                this.clearAndInit();
+            });
         } else if (currentCategory.equals("Misc")) {
             addButton("AutoTotem: " + (MainClient.autoTotem.isEnabled() ? "ON" : "OFF"), contentX, contentY, 110, () -> {
                 MainClient.autoTotem.toggle();
