@@ -36,6 +36,7 @@ public class MainClient implements ClientModInitializer {
     public static PulseHalo pulseHalo;
     public static ChinaHat chinaHat;
     public static VisualsBundle visualsBundle;
+    public static CombatBundle combatBundle;
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
@@ -64,6 +65,7 @@ public class MainClient implements ClientModInitializer {
         pulseHalo = new PulseHalo();
         chinaHat = new ChinaHat();
         visualsBundle = new VisualsBundle();
+        combatBundle = new CombatBundle();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
@@ -72,7 +74,7 @@ public class MainClient implements ClientModInitializer {
         modules.add(jesus); modules.add(bridging); modules.add(killEffects);
         modules.add(killSound); modules.add(targetESP); modules.add(pulseESP);
         modules.add(pulseTracers); modules.add(pulseHalo); modules.add(chinaHat);
-        modules.add(visualsBundle);
+        modules.add(visualsBundle); modules.add(combatBundle);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
