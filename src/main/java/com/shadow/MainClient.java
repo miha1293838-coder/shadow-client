@@ -29,7 +29,12 @@ public class MainClient implements ClientModInitializer {
     public static Jesus jesus;
     public static Bridging bridging;
     public static KillEffects killEffects;
+    public static KillSound killSound;
     public static TargetESP targetESP;
+    public static PulseESP pulseESP;
+    public static PulseTracers pulseTracers;
+    public static PulseHalo pulseHalo;
+    public static ChinaHat chinaHat;
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
@@ -51,14 +56,20 @@ public class MainClient implements ClientModInitializer {
         jesus = new Jesus();
         bridging = new Bridging();
         killEffects = new KillEffects();
+        killSound = new KillSound();
         targetESP = new TargetESP();
+        pulseESP = new PulseESP();
+        pulseTracers = new PulseTracers();
+        pulseHalo = new PulseHalo();
+        chinaHat = new ChinaHat();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
         modules.add(noHurtCam); modules.add(trapRadar); modules.add(xray);
         modules.add(fly); modules.add(noFall); modules.add(safeWalk);
         modules.add(jesus); modules.add(bridging); modules.add(killEffects);
-        modules.add(targetESP);
+        modules.add(killSound); modules.add(targetESP); modules.add(pulseESP);
+        modules.add(pulseTracers); modules.add(pulseHalo); modules.add(chinaHat);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
@@ -115,12 +126,12 @@ public class MainClient implements ClientModInitializer {
         });
 
         WorldRenderEvents.END.register((context) -> {
-            if (lineRadar.isEnabled()) {
-                lineRadar.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
-            }
-            if (targetESP.isEnabled()) {
-                targetESP.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
-            }
+            if (lineRadar.isEnabled()) lineRadar.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            if (targetESP.isEnabled()) targetESP.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            if (pulseESP.isEnabled()) pulseESP.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            if (pulseTracers.isEnabled()) pulseTracers.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            if (pulseHalo.isEnabled()) pulseHalo.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            if (chinaHat.isEnabled()) chinaHat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
         });
     }
 }
