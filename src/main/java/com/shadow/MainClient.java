@@ -35,6 +35,7 @@ public class MainClient implements ClientModInitializer {
     public static PulseTracers pulseTracers;
     public static PulseHalo pulseHalo;
     public static ChinaHat chinaHat;
+    public static VisualsBundle visualsBundle;
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
@@ -62,6 +63,7 @@ public class MainClient implements ClientModInitializer {
         pulseTracers = new PulseTracers();
         pulseHalo = new PulseHalo();
         chinaHat = new ChinaHat();
+        visualsBundle = new VisualsBundle();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
@@ -70,6 +72,7 @@ public class MainClient implements ClientModInitializer {
         modules.add(jesus); modules.add(bridging); modules.add(killEffects);
         modules.add(killSound); modules.add(targetESP); modules.add(pulseESP);
         modules.add(pulseTracers); modules.add(pulseHalo); modules.add(chinaHat);
+        modules.add(visualsBundle);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
@@ -132,6 +135,7 @@ public class MainClient implements ClientModInitializer {
             if (pulseTracers.isEnabled()) pulseTracers.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (pulseHalo.isEnabled()) pulseHalo.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (chinaHat.isEnabled()) chinaHat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            if (visualsBundle.isEnabled()) visualsBundle.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
         });
     }
 }
