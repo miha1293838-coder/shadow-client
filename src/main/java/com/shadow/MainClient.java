@@ -22,7 +22,6 @@ public class MainClient implements ClientModInitializer {
     public static RadarHack radarHack;
     public static NoHurtCam noHurtCam;
     public static TrapRadar trapRadar;
-    public static XRay xray;
     public static Fly fly;
     public static NoFall noFall;
     public static SafeWalk safeWalk;
@@ -52,7 +51,6 @@ public class MainClient implements ClientModInitializer {
         radarHack = new RadarHack();
         noHurtCam = new NoHurtCam();
         trapRadar = new TrapRadar();
-        xray = new XRay();
         fly = new Fly();
         noFall = new NoFall();
         safeWalk = new SafeWalk();
@@ -71,7 +69,7 @@ public class MainClient implements ClientModInitializer {
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
-        modules.add(noHurtCam); modules.add(trapRadar); modules.add(xray);
+        modules.add(noHurtCam); modules.add(trapRadar);
         modules.add(fly); modules.add(noFall); modules.add(safeWalk);
         modules.add(jesus); modules.add(bridging); modules.add(killEffects);
         modules.add(killSound); modules.add(targetESP); modules.add(pulseESP);
