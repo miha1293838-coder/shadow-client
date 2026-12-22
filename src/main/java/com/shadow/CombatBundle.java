@@ -2,7 +2,6 @@ package com.shadow;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ArmorItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.screen.slot.SlotActionType;
@@ -12,7 +11,6 @@ public class CombatBundle extends Module {
     private int clickDelay = 0;
     private int totemDelay = 0;
     private int healDelay = 0;
-    private int armorDelay = 0;
 
     public CombatBundle() {
         super("CombatBundle", true);
@@ -70,26 +68,6 @@ public class CombatBundle extends Module {
                 }
             }
         } else if (healDelay > 0) healDelay--;
-
-        // 7. AutoArmor (Yarn-маппинг: getSlotType().getIndex())
-        if (armorDelay <= 0) {
-            for (int armorSlot = 5; armorSlot <= 8; armorSlot++) {
-                if (mc.player.getInventory().getStack(armorSlot).isEmpty()) {
-                    for (int i = 9; i < 36; i++) {
-                        ItemStack stack = mc.player.getInventory().getStack(i);
-                        if (stack.getItem() instanceof ArmorItem armor 
-                            && armor.getSlotType().getIndex() == (armorSlot - 5)) {
-                            int slot = i < 9 ? i + 36 : i;
-                            mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, 0, SlotActionType.QUICK_MOVE, mc.player);
-                            armorDelay = 3;
-                            return;
-                        }
-                    }
-                }
-            }
-        } else armorDelay--;
-
-        // 8. FastPlace (убрано)
 
         // 9. AutoTool
         if (mc.world != null) {
