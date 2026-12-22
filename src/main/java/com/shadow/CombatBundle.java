@@ -71,14 +71,14 @@ public class CombatBundle extends Module {
             }
         } else if (healDelay > 0) healDelay--;
 
-        // 7. AutoArmor (исправлено: getEquipmentSlot вместо getSlotType)
+        // 7. AutoArmor (Yarn-маппинг: getSlotType().getIndex())
         if (armorDelay <= 0) {
             for (int armorSlot = 5; armorSlot <= 8; armorSlot++) {
                 if (mc.player.getInventory().getStack(armorSlot).isEmpty()) {
                     for (int i = 9; i < 36; i++) {
                         ItemStack stack = mc.player.getInventory().getStack(i);
                         if (stack.getItem() instanceof ArmorItem armor 
-                            && armor.getEquipmentSlot().getEntitySlotId() == (armorSlot - 5)) {
+                            && armor.getSlotType().getIndex() == (armorSlot - 5)) {
                             int slot = i < 9 ? i + 36 : i;
                             mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, 0, SlotActionType.QUICK_MOVE, mc.player);
                             armorDelay = 3;
@@ -89,7 +89,7 @@ public class CombatBundle extends Module {
             }
         } else armorDelay--;
 
-        // 8. FastPlace (убрано, т.к. itemUseCooldown приватный)
+        // 8. FastPlace (убрано)
 
         // 9. AutoTool
         if (mc.world != null) {
