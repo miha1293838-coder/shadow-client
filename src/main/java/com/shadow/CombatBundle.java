@@ -3,7 +3,6 @@ package com.shadow;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ArmorItem;
-import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.screen.slot.SlotActionType;
@@ -16,7 +15,7 @@ public class CombatBundle extends Module {
     private int armorDelay = 0;
 
     public CombatBundle() {
-        super("CombatBundle", true); // true = [BAN] (много палевных функций)
+        super("CombatBundle", true);
     }
 
     @Override
@@ -25,10 +24,10 @@ public class CombatBundle extends Module {
 
         // 1. AutoClicker
         if (clickDelay <= 0 && mc.options.attackKey.isPressed()) {
-            clickDelay = 4; // ~5 CPS
+            clickDelay = 4;
         } else if (clickDelay > 0) clickDelay--;
 
-        // 2. Criticals (прыжок перед ударом, если смотрим на цель)
+        // 2. Criticals (прыжок перед ударом)
         if (mc.crosshairTarget != null && mc.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY) {
             if (mc.player.isOnGround() && !mc.player.isTouchingWater() && !mc.player.isClimbing()) {
                 mc.player.jump();
@@ -43,10 +42,6 @@ public class CombatBundle extends Module {
                 mc.player.getVelocity().z * 0.8
             );
         }
-
-        // 4. Reach (увеличенная дальность — просто сбрасываем задержку атаки)
-        // В 1.21.4 Reach через атрибуты, но можно просто не ограничивать
-        // (реализовано в LegitAura через RANGE)
 
         // 5. AutoTotem
         if (totemDelay <= 0) {
@@ -76,13 +71,14 @@ public class CombatBundle extends Module {
             }
         } else if (healDelay > 0) healDelay--;
 
-        // 7. AutoArmor
+        // 7. AutoArmor (исправлено: getEquipmentSlot вместо getSlotType)
         if (armorDelay <= 0) {
             for (int armorSlot = 5; armorSlot <= 8; armorSlot++) {
                 if (mc.player.getInventory().getStack(armorSlot).isEmpty()) {
                     for (int i = 9; i < 36; i++) {
                         ItemStack stack = mc.player.getInventory().getStack(i);
-                        if (stack.getItem() instanceof ArmorItem armor && armor.getSlotType().getIndex() == (armorSlot - 5)) {
+                        if (stack.getItem() instanceof ArmorItem armor 
+                            && armor.getEquipmentSlot().getEntitySlotId() == (armorSlot - 5)) {
                             int slot = i < 9 ? i + 36 : i;
                             mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, 0, SlotActionType.QUICK_MOVE, mc.player);
                             armorDelay = 3;
@@ -93,8 +89,7 @@ public class CombatBundle extends Module {
             }
         } else armorDelay--;
 
-        // 8. FastPlace
-        mc.itemUseCooldown = 0;
+        // 8. FastPlace (убрано, т.к. itemUseCooldown приватный)
 
         // 9. AutoTool
         if (mc.world != null) {
