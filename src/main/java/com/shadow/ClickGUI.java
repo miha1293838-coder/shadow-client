@@ -39,6 +39,10 @@ public class ClickGUI extends Screen {
                 MainClient.legitAura.toggleMode();
                 this.clearAndInit();
             });
+            addButton("CombatBundle [BAN]: " + (MainClient.combatBundle.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 110, () -> {
+                MainClient.combatBundle.toggle();
+                this.clearAndInit();
+            });
 
             int sliderX = contentX + 130;
             this.addDrawableChild(new Slider(sliderX, contentY, 200, 18, "Радиус", 2.0f, 6.0f, (float) MainClient.legitAura.RANGE, value -> {
