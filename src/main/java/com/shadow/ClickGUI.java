@@ -71,6 +71,22 @@ public class ClickGUI extends Screen {
                 MainClient.targetESP.toggle();
                 this.clearAndInit();
             });
+            addButton("PulseESP: " + (MainClient.pulseESP.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 5, 110, () -> {
+                MainClient.pulseESP.toggle();
+                this.clearAndInit();
+            });
+            addButton("PulseTracers: " + (MainClient.pulseTracers.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 6, 110, () -> {
+                MainClient.pulseTracers.toggle();
+                this.clearAndInit();
+            });
+            addButton("PulseHalo: " + (MainClient.pulseHalo.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 7, 110, () -> {
+                MainClient.pulseHalo.toggle();
+                this.clearAndInit();
+            });
+            addButton("ChinaHat: " + (MainClient.chinaHat.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 8, 110, () -> {
+                MainClient.chinaHat.toggle();
+                this.clearAndInit();
+            });
         } else if (currentCategory.equals("Misc")) {
             addButton("AutoTotem: " + (MainClient.autoTotem.isEnabled() ? "ON" : "OFF"), contentX, contentY, 110, () -> {
                 MainClient.autoTotem.toggle();
