@@ -22,8 +22,9 @@ public class ClickGUI extends Screen {
 
         addTab("Combat", tabX, tabY);
         addTab("Visuals", tabX + 60, tabY);
-        addTab("Misc", tabX + 120, tabY);
-        addTab("Movement", tabX + 180, tabY);
+        addTab("Visuals2", tabX + 120, tabY);
+        addTab("Misc", tabX + 180, tabY);
+        addTab("Movement", tabX + 240, tabY);
 
         int contentX = startX + 10;
         int contentY = startY + 35;
@@ -39,12 +40,12 @@ public class ClickGUI extends Screen {
                 MainClient.legitAura.toggleMode();
                 this.clearAndInit();
             });
-            addButton("CombatBundle [BAN]: " + (MainClient.combatBundle.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 110, () -> {
+            addButton("CombatBundle [BAN]: " + (MainClient.combatBundle.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 130, () -> {
                 MainClient.combatBundle.toggle();
                 this.clearAndInit();
             });
 
-            int sliderX = contentX + 130;
+            int sliderX = contentX + 140;
             this.addDrawableChild(new Slider(sliderX, contentY, 200, 18, "Радиус", 2.0f, 6.0f, (float) MainClient.legitAura.RANGE, value -> {
                 MainClient.legitAura.RANGE = value;
             }));
@@ -91,8 +92,13 @@ public class ClickGUI extends Screen {
                 MainClient.chinaHat.toggle();
                 this.clearAndInit();
             });
-            addButton("VisualsBundle: " + (MainClient.visualsBundle.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 9, 110, () -> {
+            addButton("VisualsBundle: " + (MainClient.visualsBundle.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 9, 130, () -> {
                 MainClient.visualsBundle.toggle();
+                this.clearAndInit();
+            });
+        } else if (currentCategory.equals("Visuals2")) {
+            addButton("VisualsBundle2: " + (MainClient.visualsBundle2.isEnabled() ? "ON" : "OFF"), contentX, contentY, 130, () -> {
+                MainClient.visualsBundle2.toggle();
                 this.clearAndInit();
             });
         } else if (currentCategory.equals("Misc")) {
@@ -139,7 +145,7 @@ public class ClickGUI extends Screen {
         ButtonWidget tab = ButtonWidget.builder(Text.literal(name), b -> {
             currentCategory = name;
             this.clearAndInit();
-        }).dimensions(x, y, 50, 16).build();
+        }).dimensions(x, y, 55, 16).build();
         this.addDrawableChild(tab);
     }
 
