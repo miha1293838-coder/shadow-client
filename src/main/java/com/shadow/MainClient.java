@@ -36,6 +36,7 @@ public class MainClient implements ClientModInitializer {
     public static PulseHalo pulseHalo;
     public static ChinaHat chinaHat;
     public static VisualsBundle visualsBundle;
+    public static VisualsBundle2 visualsBundle2;
     public static CombatBundle combatBundle;
 
     private static KeyBinding menuKey;
@@ -65,6 +66,7 @@ public class MainClient implements ClientModInitializer {
         pulseHalo = new PulseHalo();
         chinaHat = new ChinaHat();
         visualsBundle = new VisualsBundle();
+        visualsBundle2 = new VisualsBundle2();
         combatBundle = new CombatBundle();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
@@ -74,7 +76,7 @@ public class MainClient implements ClientModInitializer {
         modules.add(jesus); modules.add(bridging); modules.add(killEffects);
         modules.add(killSound); modules.add(targetESP); modules.add(pulseESP);
         modules.add(pulseTracers); modules.add(pulseHalo); modules.add(chinaHat);
-        modules.add(visualsBundle); modules.add(combatBundle);
+        modules.add(visualsBundle); modules.add(visualsBundle2); modules.add(combatBundle);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
@@ -128,6 +130,7 @@ public class MainClient implements ClientModInitializer {
                     }
                 }
             }
+            if (visualsBundle2.isEnabled()) visualsBundle2.renderHud(drawContext, mc);
         });
 
         WorldRenderEvents.END.register((context) -> {
@@ -138,6 +141,7 @@ public class MainClient implements ClientModInitializer {
             if (pulseHalo.isEnabled()) pulseHalo.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (chinaHat.isEnabled()) chinaHat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (visualsBundle.isEnabled()) visualsBundle.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            if (visualsBundle2.isEnabled()) visualsBundle2.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
         });
     }
 }
