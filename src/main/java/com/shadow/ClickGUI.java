@@ -12,8 +12,8 @@ public class ClickGUI extends Screen {
 
     @Override
     protected void init() {
-        int panelWidth = 400;
-        int panelHeight = 300;
+        int panelWidth = 620;
+        int panelHeight = 420;
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
@@ -26,112 +26,167 @@ public class ClickGUI extends Screen {
         addTab("Misc", tabX + 180, tabY);
         addTab("Movement", tabX + 240, tabY);
 
-        int contentX = startX + 10;
+        int col1X = startX + 10;
+        int col2X = startX + 220;
         int contentY = startY + 35;
         int btnHeight = 18;
         int gap = 4;
 
         if (currentCategory.equals("Combat")) {
-            addButton("KillAura: " + (MainClient.legitAura.isEnabled() ? "ON" : "OFF"), contentX, contentY, 110, () -> {
+            addButton("KillAura: " + (MainClient.legitAura.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.legitAura.toggle();
                 this.clearAndInit();
             });
-            addButton("Режим: " + MainClient.legitAura.mode, contentX, contentY + btnHeight + gap, 110, () -> {
+            addButton("Режим: " + MainClient.legitAura.mode, col1X, contentY + (btnHeight + gap), 130, () -> {
                 MainClient.legitAura.toggleMode();
                 this.clearAndInit();
             });
-            addButton("CombatBundle [BAN]: " + (MainClient.combatBundle.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 130, () -> {
+            addButton("CombatBundle: " + (MainClient.combatBundle.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, 130, () -> {
                 MainClient.combatBundle.toggle();
                 this.clearAndInit();
             });
-
-            int sliderX = contentX + 140;
-            this.addDrawableChild(new Slider(sliderX, contentY, 200, 18, "Радиус", 2.0f, 6.0f, (float) MainClient.legitAura.RANGE, value -> {
-                MainClient.legitAura.RANGE = value;
-            }));
-            this.addDrawableChild(new Slider(sliderX, contentY + btnHeight + gap, 200, 18, "Задержка", 1.0f, 20.0f, (float) MainClient.legitAura.MIN_DELAY, value -> {
-                MainClient.legitAura.MIN_DELAY = (int) (float) value;
-                if (MainClient.legitAura.MAX_DELAY < MainClient.legitAura.MIN_DELAY) {
-                    MainClient.legitAura.MAX_DELAY = MainClient.legitAura.MIN_DELAY + 3;
-                }
-            }));
+            addButton("AutoClicker: " + (MainClient.combatBundle.autoClicker ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, 130, () -> {
+                MainClient.combatBundle.autoClicker = !MainClient.combatBundle.autoClicker;
+                this.clearAndInit();
+            });
+            addButton("Criticals: " + (MainClient.combatBundle.criticals ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 4, 130, () -> {
+                MainClient.combatBundle.criticals = !MainClient.combatBundle.criticals;
+                this.clearAndInit();
+            });
+            addButton("Velocity: " + (MainClient.combatBundle.velocity ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 5, 130, () -> {
+                MainClient.combatBundle.velocity = !MainClient.combatBundle.velocity;
+                this.clearAndInit();
+            });
+            addButton("AutoTotem: " + (MainClient.combatBundle.autoTotem ? "ON" : "OFF"), col2X, contentY, 130, () -> {
+                MainClient.combatBundle.autoTotem = !MainClient.combatBundle.autoTotem;
+                this.clearAndInit();
+            });
+            addButton("AutoHeal: " + (MainClient.combatBundle.autoHeal ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), 130, () -> {
+                MainClient.combatBundle.autoHeal = !MainClient.combatBundle.autoHeal;
+                this.clearAndInit();
+            });
+            addButton("AutoTool: " + (MainClient.combatBundle.autoTool ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 2, 130, () -> {
+                MainClient.combatBundle.autoTool = !MainClient.combatBundle.autoTool;
+                this.clearAndInit();
+            });
+            addButton("AutoRespawn: " + (MainClient.combatBundle.autoRespawn ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 3, 130, () -> {
+                MainClient.combatBundle.autoRespawn = !MainClient.combatBundle.autoRespawn;
+                this.clearAndInit();
+            });
         } else if (currentCategory.equals("Visuals")) {
-            addButton("Line Radar: " + (MainClient.lineRadar.isEnabled() ? "ON" : "OFF"), contentX, contentY, 110, () -> {
+            addButton("Line Radar: " + (MainClient.lineRadar.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.lineRadar.toggle();
                 this.clearAndInit();
             });
-            addButton("2D Radar: " + (MainClient.radarHack.isEnabled() ? "ON" : "OFF"), contentX, contentY + btnHeight + gap, 110, () -> {
+            addButton("2D Radar: " + (MainClient.radarHack.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap), 130, () -> {
                 MainClient.radarHack.toggle();
                 this.clearAndInit();
             });
-            addButton("TrapRadar: " + (MainClient.trapRadar.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 110, () -> {
+            addButton("TrapRadar: " + (MainClient.trapRadar.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, 130, () -> {
                 MainClient.trapRadar.toggle();
                 this.clearAndInit();
             });
-            addButton("NoHurtCam: " + (MainClient.noHurtCam.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 3, 110, () -> {
+            addButton("NoHurtCam: " + (MainClient.noHurtCam.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, 130, () -> {
                 MainClient.noHurtCam.toggle();
                 this.clearAndInit();
             });
-            addButton("TargetESP: " + (MainClient.targetESP.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 4, 110, () -> {
+            addButton("TargetESP: " + (MainClient.targetESP.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 4, 130, () -> {
                 MainClient.targetESP.toggle();
                 this.clearAndInit();
             });
-            addButton("PulseESP: " + (MainClient.pulseESP.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 5, 110, () -> {
+            addButton("PulseESP: " + (MainClient.pulseESP.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 5, 130, () -> {
                 MainClient.pulseESP.toggle();
                 this.clearAndInit();
             });
-            addButton("PulseTracers: " + (MainClient.pulseTracers.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 6, 110, () -> {
+            addButton("PulseTracers: " + (MainClient.pulseTracers.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 6, 130, () -> {
                 MainClient.pulseTracers.toggle();
                 this.clearAndInit();
             });
-            addButton("PulseHalo: " + (MainClient.pulseHalo.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 7, 110, () -> {
+            addButton("PulseHalo: " + (MainClient.pulseHalo.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 7, 130, () -> {
                 MainClient.pulseHalo.toggle();
                 this.clearAndInit();
             });
-            addButton("ChinaHat: " + (MainClient.chinaHat.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 8, 110, () -> {
+            addButton("ChinaHat: " + (MainClient.chinaHat.isEnabled() ? "ON" : "OFF"), col2X, contentY, 130, () -> {
                 MainClient.chinaHat.toggle();
                 this.clearAndInit();
             });
-            addButton("VisualsBundle: " + (MainClient.visualsBundle.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 9, 130, () -> {
+            addButton("VisualsBundle: " + (MainClient.visualsBundle.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), 130, () -> {
                 MainClient.visualsBundle.toggle();
                 this.clearAndInit();
             });
         } else if (currentCategory.equals("Visuals2")) {
-            addButton("VisualsBundle2: " + (MainClient.visualsBundle2.isEnabled() ? "ON" : "OFF"), contentX, contentY, 130, () -> {
+            addButton("VisualsBundle2: " + (MainClient.visualsBundle2.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.visualsBundle2.toggle();
                 this.clearAndInit();
             });
+            addButton("PulseESP: " + (MainClient.visualsBundle2.pulseESP ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap), 130, () -> {
+                MainClient.visualsBundle2.pulseESP = !MainClient.visualsBundle2.pulseESP;
+                this.clearAndInit();
+            });
+            addButton("TargetESP: " + (MainClient.visualsBundle2.targetESP ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, 130, () -> {
+                MainClient.visualsBundle2.targetESP = !MainClient.visualsBundle2.targetESP;
+                this.clearAndInit();
+            });
+            addButton("ChinaHat: " + (MainClient.visualsBundle2.chinaHat ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, 130, () -> {
+                MainClient.visualsBundle2.chinaHat = !MainClient.visualsBundle2.chinaHat;
+                this.clearAndInit();
+            });
+            addButton("PulseHalo: " + (MainClient.visualsBundle2.pulseHalo ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 4, 130, () -> {
+                MainClient.visualsBundle2.pulseHalo = !MainClient.visualsBundle2.pulseHalo;
+                this.clearAndInit();
+            });
+            addButton("JumpCircles: " + (MainClient.visualsBundle2.jumpCircles ? "ON" : "OFF"), col2X, contentY, 130, () -> {
+                MainClient.visualsBundle2.jumpCircles = !MainClient.visualsBundle2.jumpCircles;
+                this.clearAndInit();
+            });
+            addButton("DamageInd: " + (MainClient.visualsBundle2.damageIndicator ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), 130, () -> {
+                MainClient.visualsBundle2.damageIndicator = !MainClient.visualsBundle2.damageIndicator;
+                this.clearAndInit();
+            });
+            addButton("HeldGlow: " + (MainClient.visualsBundle2.heldGlow ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 2, 130, () -> {
+                MainClient.visualsBundle2.heldGlow = !MainClient.visualsBundle2.heldGlow;
+                this.clearAndInit();
+            });
+            addButton("Rainbow: " + (MainClient.visualsBundle2.rainbow ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 3, 130, () -> {
+                MainClient.visualsBundle2.rainbow = !MainClient.visualsBundle2.rainbow;
+                this.clearAndInit();
+            });
+
+            // Слайдер цвета
+            this.addDrawableChild(new Slider(col1X, contentY + (btnHeight + gap) * 5, 200, 18, "Цвет", 0.0f, 1.0f, MainClient.hue, value -> {
+                MainClient.hue = value;
+            }));
         } else if (currentCategory.equals("Misc")) {
-            addButton("AutoTotem: " + (MainClient.autoTotem.isEnabled() ? "ON" : "OFF"), contentX, contentY, 110, () -> {
+            addButton("AutoTotem: " + (MainClient.autoTotem.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.autoTotem.toggle();
                 this.clearAndInit();
             });
-            addButton("AutoSprint: " + (MainClient.autoSprint.isEnabled() ? "ON" : "OFF"), contentX, contentY + btnHeight + gap, 110, () -> {
+            addButton("AutoSprint: " + (MainClient.autoSprint.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap), 130, () -> {
                 MainClient.autoSprint.toggle();
                 this.clearAndInit();
             });
-            addButton("AutoArmor: " + (MainClient.autoArmor.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 110, () -> {
+            addButton("AutoArmor: " + (MainClient.autoArmor.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, 130, () -> {
                 MainClient.autoArmor.toggle();
                 this.clearAndInit();
             });
         } else if (currentCategory.equals("Movement")) {
-            addButton("§cFly [BAN]§r: " + (MainClient.fly.isEnabled() ? "ON" : "OFF"), contentX, contentY, 110, () -> {
+            addButton("§cFly [BAN]§r: " + (MainClient.fly.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.fly.toggle();
                 this.clearAndInit();
             });
-            addButton("NoFall: " + (MainClient.noFall.isEnabled() ? "ON" : "OFF"), contentX, contentY + btnHeight + gap, 110, () -> {
+            addButton("NoFall: " + (MainClient.noFall.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap), 130, () -> {
                 MainClient.noFall.toggle();
                 this.clearAndInit();
             });
-            addButton("SafeWalk: " + (MainClient.safeWalk.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 2, 110, () -> {
+            addButton("SafeWalk: " + (MainClient.safeWalk.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, 130, () -> {
                 MainClient.safeWalk.toggle();
                 this.clearAndInit();
             });
-            addButton("§cJesus [BAN]§r: " + (MainClient.jesus.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 3, 110, () -> {
+            addButton("§cJesus [BAN]§r: " + (MainClient.jesus.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, 130, () -> {
                 MainClient.jesus.toggle();
                 this.clearAndInit();
             });
-            addButton("Bridging [BAN]: " + (MainClient.bridging.isEnabled() ? "ON" : "OFF"), contentX, contentY + (btnHeight + gap) * 4, 110, () -> {
+            addButton("Bridging [BAN]: " + (MainClient.bridging.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 4, 130, () -> {
                 MainClient.bridging.toggle();
                 this.clearAndInit();
             });
@@ -158,8 +213,8 @@ public class ClickGUI extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
 
-        int panelWidth = 400;
-        int panelHeight = 300;
+        int panelWidth = 620;
+        int panelHeight = 420;
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
