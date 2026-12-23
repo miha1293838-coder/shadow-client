@@ -79,7 +79,7 @@ public class VisualsBundle2 extends Module {
 
         Tessellator tessellator = Tessellator.getInstance();
         Vec3d cameraPos = camera.getPos();
-        Vec3d playerLerp = mc.player.getLerpedPos(tickDelta);
+        Vec3d playerPos = mc.player.getPos();
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         long now = System.currentTimeMillis();
 
@@ -88,14 +88,15 @@ public class VisualsBundle2 extends Module {
         int fillAlpha = 55 + (int) (pulse * 45);
         int outlineAlpha = 170 + (int) (pulse * 70);
 
+        // === QUADS ===
         BufferBuilder quadBuffer = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
             for (Entity entity : mc.world.getEntities()) {
                 if (entity instanceof PlayerEntity && entity != mc.player && entity.isAlive()) {
-                    Vec3d ep = entity.getLerpedPos(tickDelta);
-                    if (ep.squaredDistanceTo(playerLerp) > maxDistance * maxDistance) continue;
-                    drawGradientBox(quadBuffer, matrix, lerpedBox(entity, tickDelta), cameraPos, 0f, fillAlpha);
+                    Vec3d ep = entity.getPos();
+                    if (ep.squaredDistanceTo(playerPos) > maxDistance * maxDistance) continue;
+                    drawGradientBox(quadBuffer, matrix, entity.getBoundingBox(), cameraPos, 0f, fillAlpha);
                 }
             }
         }
@@ -105,7 +106,7 @@ public class VisualsBundle2 extends Module {
             Entity t = hitResult.getEntity();
             if (t instanceof LivingEntity && t != mc.player && t.isAlive()) {
                 target = t;
-                drawGradientBox(quadBuffer, matrix, lerpedBox(t, tickDelta), cameraPos, 0.15f, 90);
+                drawGradientBox(quadBuffer, matrix, t.getBoundingBox(), cameraPos, 0.15f, 90);
             }
         }
 
@@ -113,7 +114,7 @@ public class VisualsBundle2 extends Module {
             Vec3d look = mc.player.getRotationVec(tickDelta);
             Vec3d right = look.crossProduct(new Vec3d(0, 1, 0));
             if (right.lengthSquared() > 1e-4) right = right.normalize().multiply(0.32);
-            Vec3d hand = new Vec3d(playerLerp.x, playerLerp.y + mc.player.getEyeHeight(mc.player.getPose()), playerLerp.z)
+            Vec3d hand = new Vec3d(playerPos.x, playerPos.y + mc.player.getEyeHeight(mc.player.getPose()), playerPos.z)
                     .add(look.multiply(0.55)).add(right).add(0, -0.25, 0);
             Box handBox = new Box(hand.x - 0.12, hand.y - 0.12, hand.z - 0.12,
                     hand.x + 0.12, hand.y + 0.12, hand.z + 0.12);
@@ -123,8 +124,8 @@ public class VisualsBundle2 extends Module {
         if (healthBar) {
             for (Entity entity : mc.world.getEntities()) {
                 if (entity instanceof LivingEntity living && entity != mc.player && living.isAlive()) {
-                    Vec3d ep = living.getLerpedPos(tickDelta);
-                    if (ep.squaredDistanceTo(playerLerp) > maxDistance * maxDistance) continue;
+                    Vec3d ep = living.getPos();
+                    if (ep.squaredDistanceTo(playerPos) > maxDistance * maxDistance) continue;
                     float ratio = Math.max(0f, Math.min(1f, living.getHealth() / living.getMaxHealth()));
                     drawHealthBar(quadBuffer, matrix, living, ep, cameraPos, ratio);
                 }
@@ -134,6 +135,7 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer builtQuads = quadBuffer.endNullable();
         if (builtQuads != null) BufferRenderer.drawWithGlobalProgram(builtQuads);
 
+        // === TRIANGLES ===
         BufferBuilder triBuffer = tessellator.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
@@ -141,8 +143,8 @@ public class VisualsBundle2 extends Module {
                 if (!(entity instanceof PlayerEntity) || !entity.isAlive()) continue;
                 boolean selfFirstPerson = (entity == mc.player && mc.options.getPerspective().isFirstPerson());
                 if (selfFirstPerson) continue;
-                Vec3d ep = entity.getLerpedPos(tickDelta);
-                if (ep.squaredDistanceTo(playerLerp) > maxDistance * maxDistance) continue;
+                Vec3d ep = entity.getPos();
+                if (ep.squaredDistanceTo(playerPos) > maxDistance * maxDistance) continue;
                 drawGradientCone(triBuffer, matrix,
                         ep.x - cameraPos.x, ep.y - cameraPos.y + entity.getHeight() + 0.05, ep.z - cameraPos.z,
                         0.55f, 0.32f, 145);
@@ -151,18 +153,18 @@ public class VisualsBundle2 extends Module {
 
         if (pulseHalo) {
             drawGradientRing(triBuffer, matrix,
-                    playerLerp.x - cameraPos.x, playerLerp.y - cameraPos.y + 0.02, playerLerp.z - cameraPos.z,
+                    playerPos.x - cameraPos.x, playerPos.y - cameraPos.y + 0.02, playerPos.z - cameraPos.z,
                     0.45f + pulse * 0.15f, 0.65f + pulse * 0.15f, 0.0f, 125);
         }
 
         if (jumpCircles && !mc.player.isOnGround()) {
             drawGradientRing(triBuffer, matrix,
-                    playerLerp.x - cameraPos.x, playerLerp.y - cameraPos.y + 0.01, playerLerp.z - cameraPos.z,
+                    playerPos.x - cameraPos.x, playerPos.y - cameraPos.y + 0.01, playerPos.z - cameraPos.z,
                     0.5f, 0.85f, 0.35f, 140);
         }
 
         if (targetRing && target != null) {
-            Vec3d ep = target.getLerpedPos(tickDelta);
+            Vec3d ep = target.getPos();
             drawGradientRing(triBuffer, matrix,
                     ep.x - cameraPos.x, ep.y - cameraPos.y + 0.02, ep.z - cameraPos.z,
                     0.55f + pulse * 0.2f, 0.75f + pulse * 0.2f, 0.5f, 160);
@@ -170,7 +172,7 @@ public class VisualsBundle2 extends Module {
 
         if (trail) {
             if (trailPoints.isEmpty() || now - trailPoints.get(trailPoints.size() - 1).time > 60) {
-                trailPoints.add(new TrailPoint(playerLerp.x, playerLerp.y, playerLerp.z, now));
+                trailPoints.add(new TrailPoint(playerPos.x, playerPos.y, playerPos.z, now));
             }
             trailPoints.removeIf(p -> now - p.time > 1200);
             for (int i = 0; i < trailPoints.size(); i++) {
@@ -188,26 +190,27 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer builtTris = triBuffer.endNullable();
         if (builtTris != null) BufferRenderer.drawWithGlobalProgram(builtTris);
 
+        // === LINES ===
         BufferBuilder lineBuffer = tessellator.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         if (outlineESP) {
             for (Entity entity : mc.world.getEntities()) {
                 if (entity instanceof PlayerEntity && entity != mc.player && entity.isAlive()) {
-                    Vec3d ep = entity.getLerpedPos(tickDelta);
-                    if (ep.squaredDistanceTo(playerLerp) > maxDistance * maxDistance) continue;
-                    drawBoxOutline(lineBuffer, matrix, lerpedBox(entity, tickDelta), cameraPos, 0f, outlineAlpha);
+                    Vec3d ep = entity.getPos();
+                    if (ep.squaredDistanceTo(playerPos) > maxDistance * maxDistance) continue;
+                    drawBoxOutline(lineBuffer, matrix, entity.getBoundingBox(), cameraPos, 0f, outlineAlpha);
                 }
             }
         }
 
         if (targetESP && target != null) {
-            drawBoxOutline(lineBuffer, matrix, lerpedBox(target, tickDelta), cameraPos, 0.5f, 255);
+            drawBoxOutline(lineBuffer, matrix, target.getBoundingBox(), cameraPos, 0.5f, 255);
         }
 
         if (damageIndicator) {
             for (Entity entity : mc.world.getEntities()) {
                 if (entity instanceof LivingEntity living && entity != mc.player && living.isAlive() && living.hurtTime > 0) {
-                    Vec3d ep = living.getLerpedPos(tickDelta);
+                    Vec3d ep = living.getPos();
                     double x = ep.x - cameraPos.x;
                     double y = ep.y + living.getHeight() + 0.35 - cameraPos.y;
                     double z = ep.z - cameraPos.z;
@@ -224,11 +227,6 @@ public class VisualsBundle2 extends Module {
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
-    }
-
-    private Box lerpedBox(Entity entity, float tickDelta) {
-        Vec3d ep = entity.getLerpedPos(tickDelta);
-        return entity.getBoundingBox().offset(ep.x - entity.getX(), ep.y - entity.getY(), ep.z - entity.getZ());
     }
 
     private void line(BufferBuilder buf, Matrix4f m, float x1, float y1, float z1, float x2, float y2, float z2, int r, int g, int b, int a) {
@@ -404,26 +402,11 @@ public class VisualsBundle2 extends Module {
         }
         context.drawTextWithShadow(mc.textRenderer, "Ping: " + ping + " ms", 10, 58, 0xFFFFFF);
 
-                 for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 4; i++) {
             ItemStack armor = mc.player.getInventory().getArmorStack(i);
             if (!armor.isEmpty()) context.drawItem(armor, 10 + i * 20, 70);
         }
         for (int i = 0; i < 9; i++) {
             ItemStack stack = mc.player.getInventory().getStack(i);
             if (!stack.isEmpty()) context.drawItem(stack, 10 + i * 20, 100);
-        }
-
-        int totems = 0;
-        for (int i = 0; i < 36; i++) {
-            if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) totems++;
-        }
-        context.drawTextWithShadow(mc.textRenderer, "Totems: " + totems, 10, 125, 0xFFAA00);
-
-        if (mc.options.attackKey.isPressed() && System.currentTimeMillis() - lastCpsTime > 50) {
-            cps++;
-            lastCpsTime = System.currentTimeMillis();
-        }
-        if (System.currentTimeMillis() - lastCpsTime > 1000) cps = 0;
-        context.drawTextWithShadow(mc.textRenderer, "CPS: " + cps, 10, 137, 0xFFFFFF);
-    }
-}
+       
