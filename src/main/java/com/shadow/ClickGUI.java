@@ -12,8 +12,8 @@ public class ClickGUI extends Screen {
 
     @Override
     protected void init() {
-        int panelWidth = 620;
-        int panelHeight = 420;
+        int panelWidth = 640;
+        int panelHeight = 400;
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
@@ -27,7 +27,8 @@ public class ClickGUI extends Screen {
         addTab("Movement", tabX + 240, tabY);
 
         int col1X = startX + 10;
-        int col2X = startX + 220;
+        int col2X = startX + 180;
+        int col3X = startX + 370;
         int contentY = startY + 35;
         int btnHeight = 18;
         int gap = 4;
@@ -57,6 +58,7 @@ public class ClickGUI extends Screen {
                 MainClient.combatBundle.velocity = !MainClient.combatBundle.velocity;
                 this.clearAndInit();
             });
+
             addButton("AutoTotem: " + (MainClient.combatBundle.autoTotem ? "ON" : "OFF"), col2X, contentY, 130, () -> {
                 MainClient.combatBundle.autoTotem = !MainClient.combatBundle.autoTotem;
                 this.clearAndInit();
@@ -73,47 +75,48 @@ public class ClickGUI extends Screen {
                 MainClient.combatBundle.autoRespawn = !MainClient.combatBundle.autoRespawn;
                 this.clearAndInit();
             });
+
+            int sliderX = col3X;
+            this.addDrawableChild(new Slider(sliderX, contentY, 200, 18, "Радиус", 2.0f, 6.0f, (float) MainClient.legitAura.RANGE, value -> {
+                MainClient.legitAura.RANGE = value;
+            }));
+            this.addDrawableChild(new Slider(sliderX, contentY + (btnHeight + gap), 200, 18, "Задержка", 1.0f, 20.0f, (float) MainClient.legitAura.MIN_DELAY, value -> {
+                MainClient.legitAura.MIN_DELAY = (int) (float) value;
+                if (MainClient.legitAura.MAX_DELAY < MainClient.legitAura.MIN_DELAY) {
+                    MainClient.legitAura.MAX_DELAY = MainClient.legitAura.MIN_DELAY + 3;
+                }
+            }));
+
         } else if (currentCategory.equals("Visuals")) {
-            addButton("Line Radar: " + (MainClient.lineRadar.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
-                MainClient.lineRadar.toggle();
-                this.clearAndInit();
-            });
-            addButton("2D Radar: " + (MainClient.radarHack.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap), 130, () -> {
+            addButton("2D Radar: " + (MainClient.radarHack.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.radarHack.toggle();
                 this.clearAndInit();
             });
-            addButton("TrapRadar: " + (MainClient.trapRadar.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, 130, () -> {
+            addButton("TrapRadar: " + (MainClient.trapRadar.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap), 130, () -> {
                 MainClient.trapRadar.toggle();
                 this.clearAndInit();
             });
-            addButton("NoHurtCam: " + (MainClient.noHurtCam.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, 130, () -> {
+            addButton("NoHurtCam: " + (MainClient.noHurtCam.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, 130, () -> {
                 MainClient.noHurtCam.toggle();
                 this.clearAndInit();
             });
-            addButton("TargetESP: " + (MainClient.targetESP.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 4, 130, () -> {
+            addButton("TargetESP: " + (MainClient.targetESP.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, 130, () -> {
                 MainClient.targetESP.toggle();
                 this.clearAndInit();
             });
-            addButton("PulseESP: " + (MainClient.pulseESP.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 5, 130, () -> {
+            addButton("PulseESP: " + (MainClient.pulseESP.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 4, 130, () -> {
                 MainClient.pulseESP.toggle();
                 this.clearAndInit();
             });
-            addButton("PulseTracers: " + (MainClient.pulseTracers.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 6, 130, () -> {
-                MainClient.pulseTracers.toggle();
-                this.clearAndInit();
-            });
-            addButton("PulseHalo: " + (MainClient.pulseHalo.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 7, 130, () -> {
+            addButton("PulseHalo: " + (MainClient.pulseHalo.isEnabled() ? "ON" : "OFF"), col2X, contentY, 130, () -> {
                 MainClient.pulseHalo.toggle();
                 this.clearAndInit();
             });
-            addButton("ChinaHat: " + (MainClient.chinaHat.isEnabled() ? "ON" : "OFF"), col2X, contentY, 130, () -> {
+            addButton("ChinaHat: " + (MainClient.chinaHat.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), 130, () -> {
                 MainClient.chinaHat.toggle();
                 this.clearAndInit();
             });
-            addButton("VisualsBundle: " + (MainClient.visualsBundle.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), 130, () -> {
-                MainClient.visualsBundle.toggle();
-                this.clearAndInit();
-            });
+
         } else if (currentCategory.equals("Visuals2")) {
             addButton("VisualsBundle2: " + (MainClient.visualsBundle2.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.visualsBundle2.toggle();
@@ -135,6 +138,7 @@ public class ClickGUI extends Screen {
                 MainClient.visualsBundle2.pulseHalo = !MainClient.visualsBundle2.pulseHalo;
                 this.clearAndInit();
             });
+
             addButton("JumpCircles: " + (MainClient.visualsBundle2.jumpCircles ? "ON" : "OFF"), col2X, contentY, 130, () -> {
                 MainClient.visualsBundle2.jumpCircles = !MainClient.visualsBundle2.jumpCircles;
                 this.clearAndInit();
@@ -152,10 +156,33 @@ public class ClickGUI extends Screen {
                 this.clearAndInit();
             });
 
-            // Слайдер цвета
-            this.addDrawableChild(new Slider(col1X, contentY + (btnHeight + gap) * 5, 200, 18, "Цвет", 0.0f, 1.0f, MainClient.hue, value -> {
+            addButton("OutlineESP: " + (MainClient.visualsBundle2.outlineESP ? "ON" : "OFF"), col3X, contentY, 130, () -> {
+                MainClient.visualsBundle2.outlineESP = !MainClient.visualsBundle2.outlineESP;
+                this.clearAndInit();
+            });
+            addButton("HealthBar: " + (MainClient.visualsBundle2.healthBar ? "ON" : "OFF"), col3X, contentY + (btnHeight + gap), 130, () -> {
+                MainClient.visualsBundle2.healthBar = !MainClient.visualsBundle2.healthBar;
+                this.clearAndInit();
+            });
+            addButton("TargetRing: " + (MainClient.visualsBundle2.targetRing ? "ON" : "OFF"), col3X, contentY + (btnHeight + gap) * 2, 130, () -> {
+                MainClient.visualsBundle2.targetRing = !MainClient.visualsBundle2.targetRing;
+                this.clearAndInit();
+            });
+            addButton("Trail: " + (MainClient.visualsBundle2.trail ? "ON" : "OFF"), col3X, contentY + (btnHeight + gap) * 3, 130, () -> {
+                MainClient.visualsBundle2.trail = !MainClient.visualsBundle2.trail;
+                this.clearAndInit();
+            });
+
+            this.addDrawableChild(new Slider(col1X, contentY + (btnHeight + gap) * 5, 200, 18, "Скорость пульса", 0.5f, 2.0f, MainClient.visualsBundle2.pulseSpeed, value -> {
+                MainClient.visualsBundle2.pulseSpeed = value;
+            }));
+            this.addDrawableChild(new Slider(col2X, contentY + (btnHeight + gap) * 5, 200, 18, "Дистанция", 20.0f, 100.0f, MainClient.visualsBundle2.maxDistance, value -> {
+                MainClient.visualsBundle2.maxDistance = value;
+            }));
+            this.addDrawableChild(new Slider(col1X, contentY + (btnHeight + gap) * 6, 200, 18, "Цвет", 0.0f, 1.0f, MainClient.hue, value -> {
                 MainClient.hue = value;
             }));
+
         } else if (currentCategory.equals("Misc")) {
             addButton("AutoTotem: " + (MainClient.autoTotem.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.autoTotem.toggle();
@@ -169,6 +196,7 @@ public class ClickGUI extends Screen {
                 MainClient.autoArmor.toggle();
                 this.clearAndInit();
             });
+
         } else if (currentCategory.equals("Movement")) {
             addButton("§cFly [BAN]§r: " + (MainClient.fly.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.fly.toggle();
@@ -213,8 +241,8 @@ public class ClickGUI extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
 
-        int panelWidth = 620;
-        int panelHeight = 420;
+        int panelWidth = 640;
+        int panelHeight = 400;
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
