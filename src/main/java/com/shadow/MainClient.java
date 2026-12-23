@@ -37,6 +37,7 @@ public class MainClient implements ClientModInitializer {
     public static VisualsBundle visualsBundle;
     public static VisualsBundle2 visualsBundle2;
     public static CombatBundle combatBundle;
+    public static float hue = 0.75f; // цвет визуалов (0.75 = фиолетовый)
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
