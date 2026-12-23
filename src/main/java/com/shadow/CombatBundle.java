@@ -8,6 +8,14 @@ import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
 
 public class CombatBundle extends Module {
+    public boolean autoClicker = true;
+    public boolean criticals = true;
+    public boolean velocity = true;
+    public boolean autoTotem = true;
+    public boolean autoHeal = true;
+    public boolean autoTool = true;
+    public boolean autoRespawn = true;
+
     private int clickDelay = 0;
     private int totemDelay = 0;
     private int healDelay = 0;
@@ -20,57 +28,61 @@ public class CombatBundle extends Module {
     public void onTick() {
         if (mc.player == null || mc.world == null || mc.currentScreen != null) return;
 
-        // 1. AutoClicker
-        if (clickDelay <= 0 && mc.options.attackKey.isPressed()) {
-            clickDelay = 4;
-        } else if (clickDelay > 0) clickDelay--;
+        if (autoClicker) {
+            if (clickDelay <= 0 && mc.options.attackKey.isPressed()) {
+                clickDelay = 4;
+            } else if (clickDelay > 0) clickDelay--;
+        }
 
-        // 2. Criticals (прыжок перед ударом)
-        if (mc.crosshairTarget != null && mc.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY) {
-            if (mc.player.isOnGround() && !mc.player.isTouchingWater() && !mc.player.isClimbing()) {
-                mc.player.jump();
+        if (criticals) {
+            if (mc.crosshairTarget != null && mc.crosshairTarget.getType() == net.minecraft.util.hit.HitResult.Type.ENTITY) {
+                if (mc.player.isOnGround() && !mc.player.isTouchingWater() && !mc.player.isClimbing()) {
+                    mc.player.jump();
+                }
             }
         }
 
-        // 3. Velocity (снижение отбрасывания)
-        if (mc.player.hurtTime > 0) {
-            mc.player.setVelocity(
-                mc.player.getVelocity().x * 0.8,
-                mc.player.getVelocity().y,
-                mc.player.getVelocity().z * 0.8
-            );
+        if (velocity) {
+            if (mc.player.hurtTime > 0) {
+                mc.player.setVelocity(
+                    mc.player.getVelocity().x * 0.8,
+                    mc.player.getVelocity().y,
+                    mc.player.getVelocity().z * 0.8
+                );
+            }
         }
 
-        // 5. AutoTotem
-        if (totemDelay <= 0) {
-            if (mc.player.getOffHandStack().getItem() != Items.TOTEM_OF_UNDYING) {
-                for (int i = 0; i < 36; i++) {
-                    if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) {
-                        int slot = i < 9 ? i + 36 : i;
-                        mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, 40, SlotActionType.SWAP, mc.player);
-                        totemDelay = 4;
+        if (autoTotem) {
+            if (totemDelay <= 0) {
+                if (mc.player.getOffHandStack().getItem() != Items.TOTEM_OF_UNDYING) {
+                    for (int i = 0; i < 36; i++) {
+                        if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) {
+                            int slot = i < 9 ? i + 36 : i;
+                            mc.interactionManager.clickSlot(mc.player.playerScreenHandler.syncId, slot, 40, SlotActionType.SWAP, mc.player);
+                            totemDelay = 4;
+                            break;
+                        }
+                    }
+                }
+            } else totemDelay--;
+        }
+
+        if (autoHeal) {
+            if (healDelay <= 0 && mc.player.getHealth() < 10) {
+                for (int i = 0; i < 9; i++) {
+                    if (mc.player.getInventory().getStack(i).getItem() == Items.GOLDEN_APPLE ||
+                        mc.player.getInventory().getStack(i).getItem() == Items.POTION) {
+                        mc.player.getInventory().selectedSlot = i;
+                        mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
+                        mc.player.swingHand(Hand.MAIN_HAND);
+                        healDelay = 20;
                         break;
                     }
                 }
-            }
-        } else totemDelay--;
+            } else if (healDelay > 0) healDelay--;
+        }
 
-        // 6. AutoHeal
-        if (healDelay <= 0 && mc.player.getHealth() < 10) {
-            for (int i = 0; i < 9; i++) {
-                if (mc.player.getInventory().getStack(i).getItem() == Items.GOLDEN_APPLE ||
-                    mc.player.getInventory().getStack(i).getItem() == Items.POTION) {
-                    mc.player.getInventory().selectedSlot = i;
-                    mc.interactionManager.interactItem(mc.player, Hand.MAIN_HAND);
-                    mc.player.swingHand(Hand.MAIN_HAND);
-                    healDelay = 20;
-                    break;
-                }
-            }
-        } else if (healDelay > 0) healDelay--;
-
-        // 9. AutoTool
-        if (mc.world != null) {
+        if (autoTool && mc.world != null) {
             int bestSlot = -1;
             float bestSpeed = 0;
             for (int i = 0; i < 9; i++) {
@@ -81,8 +93,7 @@ public class CombatBundle extends Module {
             if (bestSlot != -1) mc.player.getInventory().selectedSlot = bestSlot;
         }
 
-        // 10. AutoRespawn
-        if (mc.player.isDead()) {
+        if (autoRespawn && mc.player.isDead()) {
             mc.player.requestRespawn();
         }
     }
