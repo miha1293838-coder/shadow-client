@@ -406,3 +406,25 @@ public class VisualsBundle2 extends Module {
 
         for (int i = 0; i < 4; i++) {
             ItemStack armor = mc.player.getInventory().
+            ItemStack armor = mc.player.getInventory().getArmorStack(i);
+            if (!armor.isEmpty()) context.drawItem(armor, 10 + i * 20, 70);
+        }
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = mc.player.getInventory().getStack(i);
+            if (!stack.isEmpty()) context.drawItem(stack, 10 + i * 20, 100);
+        }
+
+        int totems = 0;
+        for (int i = 0; i < 36; i++) {
+            if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) totems++;
+        }
+        context.drawTextWithShadow(mc.textRenderer, "Totems: " + totems, 10, 125, 0xFFAA00);
+
+        if (mc.options.attackKey.isPressed() && System.currentTimeMillis() - lastCpsTime > 50) {
+            cps++;
+            lastCpsTime = System.currentTimeMillis();
+        }
+        if (System.currentTimeMillis() - lastCpsTime > 1000) cps = 0;
+        context.drawTextWithShadow(mc.textRenderer, "CPS: " + cps, 10, 137, 0xFFFFFF);
+    }
+}
