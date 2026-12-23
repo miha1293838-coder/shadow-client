@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class VisualsBundle2 extends Module {
-    // --- переключатели (доступны из ClickGUI) ---
     public boolean pulseESP = true;
     public boolean targetESP = true;
     public boolean chinaHat = true;
@@ -35,9 +34,8 @@ public class VisualsBundle2 extends Module {
     public boolean targetRing = true;
     public boolean trail = true;
 
-    // --- слайдеры ---
-    public float pulseSpeed = 1.0f;      // 0.5 .. 2.0
-    public float maxDistance = 50.0f;    // 20 .. 100
+    public float pulseSpeed = 1.0f;
+    public float maxDistance = 50.0f;
 
     private long lastCpsTime = 0;
     private int cps = 0;
@@ -46,7 +44,13 @@ public class VisualsBundle2 extends Module {
     private static class TrailPoint {
         final double x, y, z;
         final long time;
-        TrailPoint(double x, double y, double z, long time) { this.x = x; this.y = y; this.z = z; this.time = time; }
+
+        TrailPoint(double x, double y, double z, long time) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.time = time;
+        }
     }
 
     public VisualsBundle2() {
@@ -84,7 +88,6 @@ public class VisualsBundle2 extends Module {
         int fillAlpha = 55 + (int) (pulse * 45);
         int outlineAlpha = 170 + (int) (pulse * 70);
 
-        // === QUADS ===
         BufferBuilder quadBuffer = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
@@ -131,7 +134,6 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer builtQuads = quadBuffer.endNullable();
         if (builtQuads != null) BufferRenderer.drawWithGlobalProgram(builtQuads);
 
-        // === TRIANGLES ===
         BufferBuilder triBuffer = tessellator.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
@@ -186,7 +188,6 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer builtTris = triBuffer.endNullable();
         if (builtTris != null) BufferRenderer.drawWithGlobalProgram(builtTris);
 
-        // === LINES ===
         BufferBuilder lineBuffer = tessellator.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         if (outlineESP) {
@@ -240,17 +241,15 @@ public class VisualsBundle2 extends Module {
         float maxX = (float)(box.maxX - cam.x), maxY = (float)(box.maxY - cam.y), maxZ = (float)(box.maxZ - cam.z);
         int c = getGradientColor(phase);
         int r = cR(c), g = cG(c), b = cB(c);
-        // низ
+
         line(buffer, matrix, minX, minY, minZ, maxX, minY, minZ, r, g, b, a);
         line(buffer, matrix, maxX, minY, minZ, maxX, minY, maxZ, r, g, b, a);
         line(buffer, matrix, maxX, minY, maxZ, minX, minY, maxZ, r, g, b, a);
         line(buffer, matrix, minX, minY, maxZ, minX, minY, minZ, r, g, b, a);
-        // верх
         line(buffer, matrix, minX, maxY, minZ, maxX, maxY, minZ, r, g, b, a);
         line(buffer, matrix, maxX, maxY, minZ, maxX, maxY, maxZ, r, g, b, a);
         line(buffer, matrix, maxX, maxY, maxZ, minX, maxY, maxZ, r, g, b, a);
         line(buffer, matrix, minX, maxY, maxZ, minX, maxY, minZ, r, g, b, a);
-        // рёбра
         line(buffer, matrix, minX, minY, minZ, minX, maxY, minZ, r, g, b, a);
         line(buffer, matrix, maxX, minY, minZ, maxX, maxY, minZ, r, g, b, a);
         line(buffer, matrix, maxX, minY, maxZ, maxX, maxY, maxZ, r, g, b, a);
@@ -268,13 +267,16 @@ public class VisualsBundle2 extends Module {
         Vec3d left = new Vec3d(lerpedPos.x, 0, lerpedPos.z).add(right.multiply(-halfW));
         float by = (float) (y - camPos.y);
 
-        // фон
         putQuadH(buffer, matrix, left, right, 2 * halfW, h, by, camPos, 0, 0, 0, 150);
 
-        // заполнение
         int r, g;
-        if (ratio > 0.5f) { r = (int)((1f - ratio) * 2 * 255); g = 255; }
-        else { r = 255; g = (int)(ratio * 2 * 255); }
+        if (ratio > 0.5f) {
+            r = (int)((1f - ratio) * 2 * 255);
+            g = 255;
+        } else {
+            r = 255;
+            g = (int)(ratio * 2 * 255);
+        }
         putQuadH(buffer, matrix, left, right, 2 * halfW * ratio, h, by, camPos, r, g, 0, 220);
     }
 
@@ -299,32 +301,31 @@ public class VisualsBundle2 extends Module {
         int bR = cR(bottomCol), bG = cG(bottomCol), bB = cB(bottomCol);
         int tR = cR(topCol), tG = cG(topCol), tB = cB(topCol);
 
-        // низ
         buffer.vertex(matrix, minX, minY, minZ).color(bR, bG, bB, a);
         buffer.vertex(matrix, maxX, minY, minZ).color(bR, bG, bB, a);
         buffer.vertex(matrix, maxX, minY, maxZ).color(bR, bG, bB, a);
         buffer.vertex(matrix, minX, minY, maxZ).color(bR, bG, bB, a);
-        // верх
+
         buffer.vertex(matrix, minX, maxY, minZ).color(tR, tG, tB, a);
         buffer.vertex(matrix, minX, maxY, maxZ).color(tR, tG, tB, a);
         buffer.vertex(matrix, maxX, maxY, maxZ).color(tR, tG, tB, a);
         buffer.vertex(matrix, maxX, maxY, minZ).color(tR, tG, tB, a);
-        // перед
+
         buffer.vertex(matrix, minX, minY, minZ).color(bR, bG, bB, a);
         buffer.vertex(matrix, minX, maxY, minZ).color(tR, tG, tB, a);
         buffer.vertex(matrix, maxX, maxY, minZ).color(tR, tG, tB, a);
         buffer.vertex(matrix, maxX, minY, minZ).color(bR, bG, bB, a);
-        // зад
+
         buffer.vertex(matrix, minX, minY, maxZ).color(bR, bG, bB, a);
         buffer.vertex(matrix, maxX, minY, maxZ).color(bR, bG, bB, a);
         buffer.vertex(matrix, maxX, maxY, maxZ).color(tR, tG, tB, a);
         buffer.vertex(matrix, minX, maxY, maxZ).color(tR, tG, tB, a);
-        // лево
+
         buffer.vertex(matrix, minX, minY, minZ).color(bR, bG, bB, a);
         buffer.vertex(matrix, minX, minY, maxZ).color(bR, bG, bB, a);
         buffer.vertex(matrix, minX, maxY, maxZ).color(tR, tG, tB, a);
         buffer.vertex(matrix, minX, maxY, minZ).color(tR, tG, tB, a);
-        // право
+
         buffer.vertex(matrix, maxX, minY, minZ).color(bR, bG, bB, a);
         buffer.vertex(matrix, maxX, maxY, minZ).color(tR, tG, tB, a);
         buffer.vertex(matrix, maxX, maxY, maxZ).color(tR, tG, tB, a);
@@ -399,4 +400,9 @@ public class VisualsBundle2 extends Module {
         int ping = 0;
         if (mc.getNetworkHandler() != null && mc.player != null) {
             var entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-      
+            if (entry != null) ping = entry.getLatency();
+        }
+        context.drawTextWithShadow(mc.textRenderer, "Ping: " + ping + " ms", 10, 58, 0xFFFFFF);
+
+        for (int i = 0; i < 4; i++) {
+            ItemStack armor = mc.player.getInventory().
