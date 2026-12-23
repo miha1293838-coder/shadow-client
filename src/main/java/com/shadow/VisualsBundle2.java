@@ -404,8 +404,7 @@ public class VisualsBundle2 extends Module {
         }
         context.drawTextWithShadow(mc.textRenderer, "Ping: " + ping + " ms", 10, 58, 0xFFFFFF);
 
-        for (int i = 0; i < 4; i++) {
-            ItemStack armor = mc.player.getInventory().
+                 for (int i = 0; i < 4; i++) {
             ItemStack armor = mc.player.getInventory().getArmorStack(i);
             if (!armor.isEmpty()) context.drawItem(armor, 10 + i * 20, 70);
         }
