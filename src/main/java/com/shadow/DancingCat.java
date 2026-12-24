@@ -1,22 +1,46 @@
 package com.shadow;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
 public class DancingCat extends Module {
-    private static final Identifier CAT_TEXTURE =
-            Identifier.of("shadowclient", "textures/cat.png");
-
     private Vec3d catPos = null;
     private long spawnTime = 0;
     private float anim = 0f;
     private float lastYaw = 0f;
-    private int respawnTimer = 0;
+
+    // 16x16 пиксель-арт кота (0 — прозрачный, 1 — белый, 2 — оранжевый, 3 — чёрный, 4 — розовый)
+    private static final int[][] CAT_PIXELS = {
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+            {0,0,0,2,0,0,0,0,0,0,0,0,0,2,0,0},
+            {0,0,2,2,2,0,0,0,0,0,0,2,2,2,0,0},
+            {0,0,2,2,2,2,2,2,2,2,2,2,2,2,0,0},
+            {0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0},
+            {0,2,2,3,2,2,2,2,2,2,2,3,2,2,2,0},
+            {0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0},
+            {0,2,2,2,2,2,2,4,2,2,2,2,2,2,2,0},
+            {0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0},
+            {0,0,2,2,2,2,2,2,2,2,2,2,2,2,0,0},
+            {0,0,0,2,2,2,2,2,2,2,2,2,2,0,0,0},
+            {0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0},
+            {0,0,0,0,1,1,1,1,1,1,1,1,0,0,0,0},
+            {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}
+    };
+
+    private static final int[] PALETTE = {
+            0x00000000, // прозрачный
+            0xFFFFFFFF, // белый
+            0xFFCC7722, // оранжевый
+            0xFF000000, // чёрный
+            0xFFFF9999  // розовый
+    };
 
     public DancingCat() {
         super("DancingCat", false);
@@ -25,7 +49,6 @@ public class DancingCat extends Module {
     @Override
     public void onDisable() {
         catPos = null;
-        respawnTimer = 0;
     }
 
     private void spawnCat() {
@@ -33,7 +56,6 @@ public class DancingCat extends Module {
         Vec3d p = mc.player.getPos();
         float yaw = mc.player.getYaw();
 
-        // Сбоку (вправо) на 2 чанка (~32 блока)
         double angle = Math.toRadians(yaw + 90);
         double dist = 32.0;
         double x = p.x + Math.cos(angle) * dist;
@@ -49,24 +71,20 @@ public class DancingCat extends Module {
 
         long now = System.currentTimeMillis();
 
-        // Первый спавн
         if (catPos == null) {
             spawnCat();
             return;
         }
 
-        // Если прошло 5 секунд и игрок изменил взгляд — респавн
         float currentYaw = mc.player.getYaw();
         if (now - spawnTime > 5000 && Math.abs(currentYaw - lastYaw) > 10f) {
             spawnCat();
         }
 
-        // Если кот далеко (> 48 блоков) — респавн
         if (mc.player.getPos().squaredDistanceTo(catPos) > 48 * 48) {
             spawnCat();
         }
 
-        // Анимация танца
         anim += tickDelta * 0.15f;
         float bounce = (float) (Math.sin(anim * 2.0) * 0.15);
         float sway = (float) (Math.sin(anim) * 10.0);
@@ -80,11 +98,10 @@ public class DancingCat extends Module {
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
-        RenderSystem.setShader(GameRenderer::getPositionTexProgram);
-        RenderSystem.setShaderTexture(0, CAT_TEXTURE);
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
-        float size = 2.0f;
-        float half = size / 2f;
+        float pixelSize = 0.125f; // 16 пикселей = 2 блока
+        float totalSize = pixelSize * 16;
 
         matrices.push();
         matrices.translate(x, y, z);
@@ -92,11 +109,31 @@ public class DancingCat extends Module {
         Matrix4f matrix = matrices.peek().getPositionMatrix();
 
         Tessellator tess = Tessellator.getInstance();
-        BufferBuilder buffer = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
-        buffer.vertex(matrix, -half, 0, 0).texture(0, 1).color(255, 255, 255, 220);
-        buffer.vertex(matrix, half, 0, 0).texture(1, 1).color(255, 255, 255, 220);
-        buffer.vertex(matrix, half, size, 0).texture(1, 0).color(255, 255, 255, 220);
-        buffer.vertex(matrix, -half, size, 0).texture(0, 0).color(255, 255, 255, 220);
+        BufferBuilder buffer = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
+        for (int row = 0; row < 16; row++) {
+            for (int col = 0; col < 16; col++) {
+                int colorIndex = CAT_PIXELS[row][col];
+                if (colorIndex == 0) continue;
+
+                int argb = PALETTE[colorIndex];
+                int a = (argb >> 24) & 0xFF;
+                int r = (argb >> 16) & 0xFF;
+                int g = (argb >> 8) & 0xFF;
+                int b = argb & 0xFF;
+
+                float px1 = -totalSize / 2f + col * pixelSize;
+                float px2 = px1 + pixelSize;
+                float py1 = totalSize - row * pixelSize;
+                float py2 = py1 - pixelSize;
+
+                buffer.vertex(matrix, px1, py2, 0).color(r, g, b, a);
+                buffer.vertex(matrix, px2, py2, 0).color(r, g, b, a);
+                buffer.vertex(matrix, px2, py1, 0).color(r, g, b, a);
+                buffer.vertex(matrix, px1, py1, 0).color(r, g, b, a);
+            }
+        }
+
         BufferRenderer.drawWithGlobalProgram(buffer.endNullable());
 
         matrices.pop();
