@@ -78,7 +78,6 @@ public class VisualsBundle2 extends Module {
         RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
         Tessellator tessellator = Tessellator.getInstance();
-        // ФИКС СМЕЩЕНИЯ: матрица уже относительно камеры → не вычитаем cameraPos
         Vec3d cameraPos = Vec3d.ZERO;
         Vec3d playerPos = mc.player.getPos();
         Matrix4f matrix = matrices.peek().getPositionMatrix();
@@ -89,7 +88,6 @@ public class VisualsBundle2 extends Module {
         int fillAlpha = 55 + (int) (pulse * 45);
         int outlineAlpha = 170 + (int) (pulse * 70);
 
-        // === QUADS ===
         BufferBuilder quadBuffer = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
@@ -111,7 +109,6 @@ public class VisualsBundle2 extends Module {
             }
         }
 
-        // Цветная рука (HeldGlow) — куб вокруг руки с переливом
         if (heldGlow) {
             Vec3d look = mc.player.getRotationVec(tickDelta);
             Vec3d right = look.crossProduct(new Vec3d(0, 1, 0));
@@ -137,7 +134,6 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer builtQuads = quadBuffer.endNullable();
         if (builtQuads != null) BufferRenderer.drawWithGlobalProgram(builtQuads);
 
-        // === TRIANGLES ===
         BufferBuilder triBuffer = tessellator.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
@@ -192,7 +188,6 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer builtTris = triBuffer.endNullable();
         if (builtTris != null) BufferRenderer.drawWithGlobalProgram(builtTris);
 
-        // === LINES ===
         BufferBuilder lineBuffer = tessellator.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         if (outlineESP) {
@@ -256,15 +251,15 @@ public class VisualsBundle2 extends Module {
         line(buffer, matrix, minX, minY, maxZ, minX, maxY, maxZ, r, g, b, a);
     }
 
-    private void drawHealthBar(BufferBuilder buffer, Matrix4f matrix, LivingEntity entity, Vec3d lerpedPos, Vec3d camPos, float ratio) {
-        double y = lerpedPos.y + entity.getHeight() + 0.55;
-        Vec3d toCam = new Vec3d(camPos.x - lerpedPos.x, 0, camPos.z - lerpedPos.z);
-        if (toCam.lengthSquared() < 1e-4) return;
+    private void drawHealthBar(BufferBuilder buffer, Matrix4f matrix, LivingEntity entity, Vec3d pos, Vec3d camPos, float ratio) {
+        double y = pos.y + entity.getHeight() + 0.55;
+        Vec3d toCam = new Vec3d(camPos.x - pos.x, 0, camPos.z - pos.z);
+        if (toCam.lengthSquared() < 1e-4) toCam = new Vec3d(0, 0, 1);
         toCam = toCam.normalize();
         Vec3d right = new Vec3d(-toCam.z, 0, toCam.x);
         float halfW = 0.42f;
         float h = 0.07f;
-        Vec3d left = new Vec3d(lerpedPos.x, 0, lerpedPos.z).add(right.multiply(-halfW));
+        Vec3d left = new Vec3d(pos.x, 0, pos.z).add(right.multiply(-halfW));
         float by = (float) (y - camPos.y);
 
         putQuadH(buffer, matrix, left, right, 2 * halfW, h, by, camPos, 0, 0, 0, 150);
@@ -403,11 +398,20 @@ public class VisualsBundle2 extends Module {
             if (entry != null) ping = entry.getLatency();
         }
         context.drawTextWithShadow(mc.textRenderer, "Ping: " + ping + " ms", 10, 58, 0xFFFFFF);
+
+        for (int i = 0; i < 4; i++) {
+            ItemStack armor = mc.player.getInventory().getArmorStack(i);
+            if (!armor.isEmpty()) context.drawItem(armor, 10 + i * 20, 70);
+        }
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = mc.player.getInventory().getStack(i);
+            if (!stack.isEmpty()) context.drawItem(stack, 10 + i * 20, 100);
         }
 
         int totems = 0;
         for (int i = 0; i < 36; i++) {
-            if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) totems++;
+            if (mc.player.getInv
+                            if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) totems++;
         }
         context.drawTextWithShadow(mc.textRenderer, "Totems: " + totems, 10, 125, 0xFFAA00);
 
@@ -419,9 +423,3 @@ public class VisualsBundle2 extends Module {
         context.drawTextWithShadow(mc.textRenderer, "CPS: " + cps, 10, 137, 0xFFFFFF);
     }
 }
-        for (int i = 0; i < 4; i++) {
-            ItemStack armor = mc.player.getInventory().getArmorStack(i);
-            if (!armor.isEmpty()) context.drawItem(armor, 10 + i * 20, 70);
-        }
-        for (int i = 0; i < 9; i++) {
-         
