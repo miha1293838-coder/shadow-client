@@ -116,6 +116,10 @@ public class ClickGUI extends Screen {
                 MainClient.chinaHat.toggle();
                 this.clearAndInit();
             });
+            addButton("DancingCat: " + (MainClient.dancingCat.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 2, 130, () -> {
+                MainClient.dancingCat.toggle();
+                this.clearAndInit();
+            });
 
         } else if (currentCategory.equals("Visuals2")) {
             addButton("VisualsBundle2: " + (MainClient.visualsBundle2.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
