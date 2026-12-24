@@ -410,8 +410,7 @@ public class VisualsBundle2 extends Module {
 
         int totems = 0;
         for (int i = 0; i < 36; i++) {
-            if (mc.player.getInv
-                            if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) totems++;
+                        if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) totems++;
         }
         context.drawTextWithShadow(mc.textRenderer, "Totems: " + totems, 10, 125, 0xFFAA00);
 
