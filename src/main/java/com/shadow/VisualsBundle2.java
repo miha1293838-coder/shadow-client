@@ -78,7 +78,8 @@ public class VisualsBundle2 extends Module {
         RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
         Tessellator tessellator = Tessellator.getInstance();
-        Vec3d cameraPos = camera.getPos();
+        // ФИКС СМЕЩЕНИЯ: матрица уже относительно камеры → не вычитаем cameraPos
+        Vec3d cameraPos = Vec3d.ZERO;
         Vec3d playerPos = mc.player.getPos();
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         long now = System.currentTimeMillis();
@@ -110,6 +111,7 @@ public class VisualsBundle2 extends Module {
             }
         }
 
+        // Цветная рука (HeldGlow) — куб вокруг руки с переливом
         if (heldGlow) {
             Vec3d look = mc.player.getRotationVec(tickDelta);
             Vec3d right = look.crossProduct(new Vec3d(0, 1, 0));
@@ -118,7 +120,7 @@ public class VisualsBundle2 extends Module {
                     .add(look.multiply(0.55)).add(right).add(0, -0.25, 0);
             Box handBox = new Box(hand.x - 0.12, hand.y - 0.12, hand.z - 0.12,
                     hand.x + 0.12, hand.y + 0.12, hand.z + 0.12);
-            drawGradientBox(quadBuffer, matrix, handBox, cameraPos, 0.4f, 80);
+            drawGradientBox(quadBuffer, matrix, handBox, cameraPos, 0.4f, 160);
         }
 
         if (healthBar) {
@@ -407,21 +409,4 @@ public class VisualsBundle2 extends Module {
             if (!armor.isEmpty()) context.drawItem(armor, 10 + i * 20, 70);
         }
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (!stack.isEmpty()) context.drawItem(stack, 10 + i * 20, 100);
-               }
-
-        int totems = 0;
-        for (int i = 0; i < 36; i++) {
-            if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) totems++;
-        }
-        context.drawTextWithShadow(mc.textRenderer, "Totems: " + totems, 10, 125, 0xFFAA00);
-
-        if (mc.options.attackKey.isPressed() && System.currentTimeMillis() - lastCpsTime > 50) {
-            cps++;
-            lastCpsTime = System.currentTimeMillis();
-        }
-        if (System.currentTimeMillis() - lastCpsTime > 1000) cps = 0;
-        context.drawTextWithShadow(mc.textRenderer, "CPS: " + cps, 10, 137, 0xFFFFFF);
-    }
-}
+         
