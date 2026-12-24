@@ -18,7 +18,6 @@ public class MainClient implements ClientModInitializer {
     public static AutoTotem autoTotem;
     public static AutoSprint autoSprint;
     public static AutoArmor autoArmor;
-    public static LineRadar lineRadar;
     public static RadarHack radarHack;
     public static NoHurtCam noHurtCam;
     public static TrapRadar trapRadar;
@@ -31,13 +30,13 @@ public class MainClient implements ClientModInitializer {
     public static KillSound killSound;
     public static TargetESP targetESP;
     public static PulseESP pulseESP;
-    public static PulseTracers pulseTracers;
     public static PulseHalo pulseHalo;
     public static ChinaHat chinaHat;
     public static VisualsBundle visualsBundle;
     public static VisualsBundle2 visualsBundle2;
     public static CombatBundle combatBundle;
-    public static float hue = 0.75f; // цвет визуалов (0.75 = фиолетовый)
+    public static DancingCat dancingCat;
+    public static float hue = 0.75f;
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
@@ -48,7 +47,6 @@ public class MainClient implements ClientModInitializer {
         autoTotem = new AutoTotem();
         autoSprint = new AutoSprint();
         autoArmor = new AutoArmor();
-        lineRadar = new LineRadar();
         radarHack = new RadarHack();
         noHurtCam = new NoHurtCam();
         trapRadar = new TrapRadar();
@@ -61,21 +59,22 @@ public class MainClient implements ClientModInitializer {
         killSound = new KillSound();
         targetESP = new TargetESP();
         pulseESP = new PulseESP();
-        pulseTracers = new PulseTracers();
         pulseHalo = new PulseHalo();
         chinaHat = new ChinaHat();
         visualsBundle = new VisualsBundle();
         visualsBundle2 = new VisualsBundle2();
         combatBundle = new CombatBundle();
+        dancingCat = new DancingCat();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
-        modules.add(autoArmor); modules.add(lineRadar); modules.add(radarHack);
+        modules.add(autoArmor); modules.add(radarHack);
         modules.add(noHurtCam); modules.add(trapRadar);
         modules.add(fly); modules.add(noFall); modules.add(safeWalk);
         modules.add(jesus); modules.add(bridging); modules.add(killEffects);
         modules.add(killSound); modules.add(targetESP); modules.add(pulseESP);
-        modules.add(pulseTracers); modules.add(pulseHalo); modules.add(chinaHat);
-        modules.add(visualsBundle); modules.add(visualsBundle2); modules.add(combatBundle);
+        modules.add(pulseHalo); modules.add(chinaHat);
+        modules.add(visualsBundle); modules.add(visualsBundle2);
+        modules.add(combatBundle); modules.add(dancingCat);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
@@ -133,14 +132,13 @@ public class MainClient implements ClientModInitializer {
         });
 
         WorldRenderEvents.END.register((context) -> {
-            if (lineRadar.isEnabled()) lineRadar.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (targetESP.isEnabled()) targetESP.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (pulseESP.isEnabled()) pulseESP.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
-            if (pulseTracers.isEnabled()) pulseTracers.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (pulseHalo.isEnabled()) pulseHalo.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (chinaHat.isEnabled()) chinaHat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (visualsBundle.isEnabled()) visualsBundle.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (visualsBundle2.isEnabled()) visualsBundle2.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            if (dancingCat.isEnabled()) dancingCat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
         });
     }
 }
