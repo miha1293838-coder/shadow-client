@@ -11,6 +11,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -44,12 +45,8 @@ public class VisualsBundle2 extends Module {
     private static class TrailPoint {
         final double x, y, z;
         final long time;
-
         TrailPoint(double x, double y, double z, long time) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.time = time;
+            this.x = x; this.y = y; this.z = z; this.time = time;
         }
     }
 
@@ -78,7 +75,7 @@ public class VisualsBundle2 extends Module {
         RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
         Tessellator tessellator = Tessellator.getInstance();
-        Vec3d cameraPos = Vec3d.ZERO;
+        Vec3d cameraPos = camera.getPos(); // ВАЖНО: камера, чтобы визуалы были на игроках
         Vec3d playerPos = mc.player.getPos();
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         long now = System.currentTimeMillis();
@@ -88,6 +85,7 @@ public class VisualsBundle2 extends Module {
         int fillAlpha = 55 + (int) (pulse * 45);
         int outlineAlpha = 170 + (int) (pulse * 70);
 
+        // === QUADS (кубы + фон) ===
         BufferBuilder quadBuffer = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
@@ -134,6 +132,7 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer builtQuads = quadBuffer.endNullable();
         if (builtQuads != null) BufferRenderer.drawWithGlobalProgram(builtQuads);
 
+        // === TRIANGLES (конусы + кольца) ===
         BufferBuilder triBuffer = tessellator.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
@@ -188,6 +187,7 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer builtTris = triBuffer.endNullable();
         if (builtTris != null) BufferRenderer.drawWithGlobalProgram(builtTris);
 
+        // === LINES (обводка + урон) ===
         BufferBuilder lineBuffer = tessellator.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         if (outlineESP) {
@@ -225,6 +225,8 @@ public class VisualsBundle2 extends Module {
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
     }
+
+    // ===== ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ =====
 
     private void line(BufferBuilder buf, Matrix4f m, float x1, float y1, float z1, float x2, float y2, float z2, int r, int g, int b, int a) {
         buf.vertex(m, x1, y1, z1).color(r, g, b, a);
@@ -404,21 +406,4 @@ public class VisualsBundle2 extends Module {
             if (!armor.isEmpty()) context.drawItem(armor, 10 + i * 20, 70);
         }
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (!stack.isEmpty()) context.drawItem(stack, 10 + i * 20, 100);
-        }
-
-        int totems = 0;
-        for (int i = 0; i < 36; i++) {
-                        if (mc.player.getInventory().getStack(i).getItem() == Items.TOTEM_OF_UNDYING) totems++;
-        }
-        context.drawTextWithShadow(mc.textRenderer, "Totems: " + totems, 10, 125, 0xFFAA00);
-
-        if (mc.options.attackKey.isPressed() && System.currentTimeMillis() - lastCpsTime > 50) {
-            cps++;
-            lastCpsTime = System.currentTimeMillis();
-        }
-        if (System.currentTimeMillis() - lastCpsTime > 1000) cps = 0;
-        context.drawTextWithShadow(mc.textRenderer, "CPS: " + cps, 10, 137, 0xFFFFFF);
-    }
-}
+            ItemStack stack
