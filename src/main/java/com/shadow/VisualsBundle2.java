@@ -33,9 +33,7 @@ public class VisualsBundle2 extends Module {
     public float pulseSpeed = 1.0f;
     public float maxDistance = 50.0f;
 
-    public VisualsBundle2() {
-        super("VisualsBundle2", false);
-    }
+    public VisualsBundle2() { super("VisualsBundle2", false); }
 
     private int getColor(float offset) {
         if (!rainbow) return Color.HSBtoRGB(MainClient.hue, 1f, 1f);
@@ -65,8 +63,12 @@ public class VisualsBundle2 extends Module {
         Vec3d cam = camera.getPos();
         Vec3d pPos = mc.player.getPos();
         Matrix4f mat = matrices.peek().getPositionMatrix();
+        long now = System.currentTimeMillis();
+        float speed = Math.max(0.1f, pulseSpeed);
+        float pulse = (float) (Math.sin(now / (300.0 / speed)) * 0.5 + 0.5);
+        int fillAlpha = 55 + (int) (pulse * 45);
 
-        // === КУБЫ (QUADS) ===
+        // === QUADS (кубы + хп) ===
         BufferBuilder quads = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
@@ -75,7 +77,7 @@ public class VisualsBundle2 extends Module {
                     if (e.getPos().squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
                     Vec3d lp = lerpPos(e, tickDelta);
                     Box b = e.getBoundingBox().offset(lp.x - e.getX(), lp.y - e.getY(), lp.z - e.getZ());
-                    box(quads, mat, b, Vec3d.ZERO, 0f, 110);
+                    box(quads, mat, b, cam, 0f, fillAlpha);
                 }
             }
         }
@@ -87,13 +89,8 @@ public class VisualsBundle2 extends Module {
                 target = t;
                 Vec3d lp = lerpPos(t, tickDelta);
                 Box b = t.getBoundingBox().offset(lp.x - t.getX(), lp.y - t.getY(), lp.z - t.getZ());
-                box(quads, mat, b, Vec3d.ZERO, 0.2f, 180);
+                box(quads, mat, b, cam, 0.2f, 180);
             }
-        }
-
-        if (heldGlow) {
-            Box handBox = new Box(0.28, -0.55, -0.5, 0.5, -0.3, -0.3);
-            box(quads, mat, handBox, Vec3d.ZERO, 0.5f, 150);
         }
 
         if (healthBar) {
@@ -109,7 +106,7 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer qb = quads.endNullable();
         if (qb != null) BufferRenderer.drawWithGlobalProgram(qb);
 
-        // === КОЛЬЦА/КОНУСЫ (TRIANGLES) ===
+        // === TRIANGLES (кольца/конусы) ===
         BufferBuilder tris = tess.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
@@ -138,7 +135,7 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer tb = tris.endNullable();
         if (tb != null) BufferRenderer.drawWithGlobalProgram(tb);
 
-        // === ЛИНИИ (обводка) ===
+        // === LINES (обводка + рука) ===
         BufferBuilder lines = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         if (outlineESP) {
@@ -147,9 +144,25 @@ public class VisualsBundle2 extends Module {
                     if (e.getPos().squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
                     Vec3d lp = lerpPos(e, tickDelta);
                     Box b = e.getBoundingBox().offset(lp.x - e.getX(), lp.y - e.getY(), lp.z - e.getZ());
-                    outline(lines, mat, b, Vec3d.ZERO, 0f, 200);
+                    outline(lines, mat, b, cam, 0f, 200);
                 }
             }
+        }
+
+        // Контур руки/меча (view-space)
+        if (heldGlow) {
+            int col = getColor(0.5f);
+            int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+            float x = 0.35f, y = -0.45f, z = -0.5f, s = 0.15f;
+
+            line(lines, mat, x - s, y - s, z, x + s, y - s, z, r, g, b, 200);
+            line(lines, mat, x + s, y - s, z, x + s, y + s, z, r, g, b, 200);
+            line(lines, mat, x + s, y + s, z, x - s, y + s, z, r, g, b, 200);
+            line(lines, mat, x - s, y + s, z, x - s, y - s, z, r, g, b, 200);
+            line(lines, mat, x - s, y - s, z, x - s, y - s, z - s * 2, r, g, b, 200);
+            line(lines, mat, x + s, y - s, z, x + s, y - s, z - s * 2, r, g, b, 200);
+            line(lines, mat, x + s, y + s, z, x + s, y + s, z - s * 2, r, g, b, 200);
+            line(lines, mat, x - s, y + s, z, x - s, y + s, z - s * 2, r, g, b, 200);
         }
 
         BuiltBuffer lb = lines.endNullable();
@@ -163,10 +176,8 @@ public class VisualsBundle2 extends Module {
     private void box(BufferBuilder b, Matrix4f m, Box box, Vec3d c, float phase, int a) {
         float x1 = (float)(box.minX - c.x), y1 = (float)(box.minY - c.y), z1 = (float)(box.minZ - c.z);
         float x2 = (float)(box.maxX - c.x), y2 = (float)(box.maxY - c.y), z2 = (float)(box.maxZ - c.z);
-
         int col = getColor(phase);
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, bl = col & 0xFF;
-
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x2, y1, z1, r, g, bl, a);
         v(b, m, x2, y1, z2, r, g, bl, a); v(b, m, x1, y1, z2, r, g, bl, a);
         v(b, m, x1, y2, z1, r, g, bl, a); v(b, m, x1, y2, z2, r, g, bl, a);
@@ -221,7 +232,6 @@ public class VisualsBundle2 extends Module {
         float x2 = (float)(box.maxX - c.x), y2 = (float)(box.maxY - c.y), z2 = (float)(box.maxZ - c.z);
         int col = getColor(phase);
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, bl = col & 0xFF;
-
         line(b, m, x1, y1, z1, x2, y1, z1, r, g, bl, a);
         line(b, m, x2, y1, z1, x2, y1, z2, r, g, bl, a);
         line(b, m, x2, y1, z2, x1, y1, z2, r, g, bl, a);
@@ -251,9 +261,7 @@ public class VisualsBundle2 extends Module {
         float halfW = 0.42f, h = 0.07f;
         Vec3d left = new Vec3d(lp.x, 0, lp.z).add(right.multiply(-halfW));
         float by = (float)(y - cam.y);
-
         putQuad(b, m, left, right, 2 * halfW, h, by, cam, 0, 0, 0, 150);
-
         int r, g;
         if (ratio > 0.5f) { r = (int)((1f - ratio) * 2 * 255); g = 255; }
         else { r = 255; g = (int)(ratio * 2 * 255); }
@@ -267,7 +275,6 @@ public class VisualsBundle2 extends Module {
         v(b, m, x2, y + h / 2, z2, r, g, bl, a); v(b, m, x1, y + h / 2, z1, r, g, bl, a);
     }
 
-    // HUD (чтобы компилировалось)
     public void renderHud(DrawContext context, MinecraftClient mc) {
         if (!isEnabled() || mc.player == null || mc.options.hudHidden) return;
         String title = "SHADOW CLIENT";
@@ -279,4 +286,4 @@ public class VisualsBundle2 extends Module {
             charX += mc.textRenderer.getWidth("§l" + ch);
         }
     }
-}    
+}
