@@ -4,21 +4,27 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
+import java.awt.Color;
 
 public class ClickGUI extends Screen {
     private String currentCategory = "Combat";
+    private long openTime = 0;
 
-    public ClickGUI() { super(Text.literal("Shadow Client")); }
+    public ClickGUI() {
+        super(Text.literal("Shadow Client"));
+    }
 
     @Override
     protected void init() {
+        openTime = System.currentTimeMillis();
+
         int panelWidth = 640;
         int panelHeight = 400;
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
-        int tabY = startY + 5;
-        int tabX = startX + 10;
+        int tabY = startY + 10;
+        int tabX = startX + 15;
 
         addTab("Combat", tabX, tabY);
         addTab("Visuals", tabX + 60, tabY);
@@ -26,10 +32,10 @@ public class ClickGUI extends Screen {
         addTab("Misc", tabX + 180, tabY);
         addTab("Movement", tabX + 240, tabY);
 
-        int col1X = startX + 10;
-        int col2X = startX + 180;
-        int col3X = startX + 370;
-        int contentY = startY + 35;
+        int col1X = startX + 15;
+        int col2X = startX + 185;
+        int col3X = startX + 375;
+        int contentY = startY + 45;
         int btnHeight = 18;
         int gap = 4;
 
@@ -225,7 +231,7 @@ public class ClickGUI extends Screen {
         }
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> this.close())
-                .dimensions(this.width / 2 - 50, startY + panelHeight - 25, 100, 20).build());
+                .dimensions(this.width / 2 - 50, startY + panelHeight - 30, 100, 20).build());
     }
 
     private void addTab(String name, int x, int y) {
@@ -241,8 +247,10 @@ public class ClickGUI extends Screen {
                 .dimensions(x, y, width, 18).build());
     }
 
+    // === LIQUID GLASS РЕНДЕР ===
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Затемнение фона
         this.renderBackground(context, mouseX, mouseY, delta);
 
         int panelWidth = 640;
@@ -250,10 +258,39 @@ public class ClickGUI extends Screen {
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
-        context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0x90000000);
-        context.drawBorder(startX, startY, panelWidth, panelHeight, 0xFFAA00AA);
-        context.drawCenteredTextWithShadow(this.textRenderer, "§d§lSHADOW §fCLIENT", this.width / 2, startY + 8, 0xFFFFFF);
+        // Плавное появление (0..1 за 250мс)
+        float appear = Math.min(1f, (System.currentTimeMillis() - openTime) / 250f);
 
+        // Тень под панелью
+        context.fill(startX + 4, startY + 4, startX + panelWidth + 4, startY + panelHeight + 4, 0x40000000);
+
+        // Основной фон (стекло) — полупрозрачный тёмный
+        context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0xB0000000);
+
+        // Блик сверху (как у стекла) — полупрозрачная белая полоса
+        context.fill(startX + 10, startY + 2, startX + panelWidth - 10, startY + 6, 0x30FFFFFF);
+
+        // Переливающаяся рамка (радуга)
+        float hue = (System.currentTimeMillis() % 3000) / 3000f;
+        int r = (int)(Math.sin(hue * Math.PI * 2) * 127 + 128);
+        int g = (int)(Math.sin((hue + 0.33f) * Math.PI * 2) * 127 + 128);
+        int b = (int)(Math.sin((hue + 0.66f) * Math.PI * 2) * 127 + 128);
+        int border = 0xFF000000 | (r << 16) | (g << 8) | b;
+        context.drawBorder(startX, startY, panelWidth, panelHeight, border);
+
+        // Заголовок (с градиентом/переливом)
+        String title = "SHADOW CLIENT";
+        int titleWidth = this.textRenderer.getWidth(title);
+        int titleX = this.width / 2 - titleWidth / 2;
+        int titleY = startY + 10;
+        for (int i = 0; i < title.length(); i++) {
+            String ch = String.valueOf(title.charAt(i));
+            int col = java.awt.Color.HSBtoRGB((hue + i * 0.06f) % 1f, 1f, 1f);
+            context.drawTextWithShadow(this.textRenderer, ch, titleX, titleY, col);
+            titleX += this.textRenderer.getWidth(ch);
+        }
+
+        // Предупреждение [BAN] внизу
         context.drawTextWithShadow(this.textRenderer, "§c[!] Модули с [BAN] палятся на серверах", startX + 10, startY + panelHeight - 12, 0xFF5555);
 
         super.render(context, mouseX, mouseY, delta);
