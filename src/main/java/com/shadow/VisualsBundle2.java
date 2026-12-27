@@ -9,8 +9,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -30,6 +28,9 @@ public class VisualsBundle2 extends Module {
     public boolean rainbow = true;
     public boolean outlineESP = true;
     public boolean healthBar = true;
+    public boolean targetRing = true;
+    public boolean trail = true;
+    public float pulseSpeed = 1.0f;
     public float maxDistance = 50.0f;
 
     public VisualsBundle2() {
@@ -79,22 +80,22 @@ public class VisualsBundle2 extends Module {
             }
         }
 
+        Entity target = null;
         if (targetESP && mc.crosshairTarget instanceof EntityHitResult hit) {
             Entity t = hit.getEntity();
             if (t instanceof LivingEntity && t != mc.player && t.isAlive()) {
+                target = t;
                 Vec3d lp = lerpPos(t, tickDelta);
                 Box b = t.getBoundingBox().offset(lp.x - t.getX(), lp.y - t.getY(), lp.z - t.getZ());
                 box(quads, mat, b, Vec3d.ZERO, 0.2f, 180);
             }
         }
 
-        // === РУКА (view-space) ===
         if (heldGlow) {
             Box handBox = new Box(0.28, -0.55, -0.5, 0.5, -0.3, -0.3);
             box(quads, mat, handBox, Vec3d.ZERO, 0.5f, 150);
         }
 
-        // === ХП-БАРЫ (QUADS) ===
         if (healthBar) {
             for (Entity e : mc.world.getEntities()) {
                 if (e instanceof LivingEntity living && e != mc.player && living.isAlive()) {
@@ -129,6 +130,11 @@ public class VisualsBundle2 extends Module {
             ring(tris, mat, pPos.x - cam.x, pPos.y - cam.y + 0.01, pPos.z - cam.z, 0.5f, 0.85f);
         }
 
+        if (targetRing && target != null) {
+            Vec3d lp = lerpPos(target, tickDelta);
+            ring(tris, mat, lp.x - cam.x, lp.y - cam.y + 0.02, lp.z - cam.z, 0.55f, 0.75f);
+        }
+
         BuiltBuffer tb = tris.endNullable();
         if (tb != null) BufferRenderer.drawWithGlobalProgram(tb);
 
@@ -154,7 +160,6 @@ public class VisualsBundle2 extends Module {
         RenderSystem.disableBlend();
     }
 
-    // === КУБ (6 граней, CCW) ===
     private void box(BufferBuilder b, Matrix4f m, Box box, Vec3d c, float phase, int a) {
         float x1 = (float)(box.minX - c.x), y1 = (float)(box.minY - c.y), z1 = (float)(box.minZ - c.z);
         float x2 = (float)(box.maxX - c.x), y2 = (float)(box.maxY - c.y), z2 = (float)(box.maxZ - c.z);
@@ -162,22 +167,16 @@ public class VisualsBundle2 extends Module {
         int col = getColor(phase);
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, bl = col & 0xFF;
 
-        // низ
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x2, y1, z1, r, g, bl, a);
         v(b, m, x2, y1, z2, r, g, bl, a); v(b, m, x1, y1, z2, r, g, bl, a);
-        // верх
         v(b, m, x1, y2, z1, r, g, bl, a); v(b, m, x1, y2, z2, r, g, bl, a);
         v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x2, y2, z1, r, g, bl, a);
-        // перед
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x1, y2, z1, r, g, bl, a);
         v(b, m, x2, y2, z1, r, g, bl, a); v(b, m, x2, y1, z1, r, g, bl, a);
-        // зад
         v(b, m, x1, y1, z2, r, g, bl, a); v(b, m, x2, y1, z2, r, g, bl, a);
         v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x1, y2, z2, r, g, bl, a);
-        // лево
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x1, y1, z2, r, g, bl, a);
         v(b, m, x1, y2, z2, r, g, bl, a); v(b, m, x1, y2, z1, r, g, bl, a);
-        // право
         v(b, m, x2, y1, z1, r, g, bl, a); v(b, m, x2, y2, z1, r, g, bl, a);
         v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x2, y1, z2, r, g, bl, a);
     }
@@ -186,7 +185,6 @@ public class VisualsBundle2 extends Module {
         b.vertex(m, x, y, z).color(r, g, bl, a);
     }
 
-    // === КОНУС ===
     private void cone(BufferBuilder b, Matrix4f m, double x, double y, double z, float r, float h) {
         int seg = 24;
         int col = getColor(0.5f);
@@ -201,7 +199,6 @@ public class VisualsBundle2 extends Module {
         }
     }
 
-    // === КОЛЬЦО ===
     private void ring(BufferBuilder b, Matrix4f m, double x, double y, double z, float in, float out) {
         int seg = 24;
         for (int i = 0; i < seg; i++) {
@@ -219,7 +216,6 @@ public class VisualsBundle2 extends Module {
         }
     }
 
-    // === ОБВОДКА ===
     private void outline(BufferBuilder b, Matrix4f m, Box box, Vec3d c, float phase, int a) {
         float x1 = (float)(box.minX - c.x), y1 = (float)(box.minY - c.y), z1 = (float)(box.minZ - c.z);
         float x2 = (float)(box.maxX - c.x), y2 = (float)(box.maxY - c.y), z2 = (float)(box.maxZ - c.z);
@@ -245,7 +241,6 @@ public class VisualsBundle2 extends Module {
         b.vertex(m, x2, y2, z2).color(r, g, bl, a);
     }
 
-    // === ХП-БАР ===
     private void drawHealthBar(BufferBuilder b, Matrix4f m, LivingEntity e, Vec3d lp, Vec3d cam) {
         float ratio = Math.max(0f, Math.min(1f, e.getHealth() / e.getMaxHealth()));
         double y = lp.y + e.getHeight() + 0.55;
@@ -271,4 +266,17 @@ public class VisualsBundle2 extends Module {
         v(b, m, x1, y - h / 2, z1, r, g, bl, a); v(b, m, x2, y - h / 2, z2, r, g, bl, a);
         v(b, m, x2, y + h / 2, z2, r, g, bl, a); v(b, m, x1, y + h / 2, z1, r, g, bl, a);
     }
-}
+
+    // HUD (чтобы компилировалось)
+    public void renderHud(DrawContext context, MinecraftClient mc) {
+        if (!isEnabled() || mc.player == null || mc.options.hudHidden) return;
+        String title = "SHADOW CLIENT";
+        int charX = 10;
+        for (int i = 0; i < title.length(); i++) {
+            String ch = String.valueOf(title.charAt(i));
+            int charCol = getColor(i * 0.06f);
+            context.drawTextWithShadow(mc.textRenderer, "§l" + ch, charX, 10, charCol);
+            charX += mc.textRenderer.getWidth("§l" + ch);
+        }
+    }
+}    
