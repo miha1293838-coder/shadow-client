@@ -23,13 +23,13 @@ public class VisualsBundle2 extends Module {
     public boolean chinaHat = true;
     public boolean pulseHalo = true;
     public boolean jumpCircles = true;
-    public boolean damageIndicator = true;
-    public boolean heldGlow = true;
-    public boolean trail = true;
-    public boolean rainbow = true;
-    public boolean outlineESP = true;
     public boolean healthBar = true;
     public boolean targetRing = true;
+    public boolean outlineESP = true;
+    public boolean handGlow = true;
+    public boolean rainbow = true;
+    public boolean heldGlow = true;
+    public boolean trail = true;
     public float pulseSpeed = 1.0f;
     public float maxDistance = 50.0f;
 
@@ -40,6 +40,24 @@ public class VisualsBundle2 extends Module {
         float hue = ((System.currentTimeMillis() % 3000L) / 3000f + offset) % 1.0f;
         if (hue < 0) hue += 1.0f;
         return Color.HSBtoRGB(hue, 1f, 1f);
+    }
+
+    private int handColor() {
+        long now = System.currentTimeMillis();
+        int mode = HandShader.mode;
+        if (mode == 0) { // fire
+            float f = 0.5f + 0.5f * (float) Math.sin(now / 180.0);
+            return Color.HSBtoRGB(0.08f - f * 0.05f, 1f, 1f);
+        } else if (mode == 1) { // water
+            float f = 0.5f + 0.5f * (float) Math.sin(now / 300.0);
+            return Color.HSBtoRGB(0.55f + f * 0.08f, 1f, 1f);
+        } else if (mode == 2) { // rainbow
+            return Color.HSBtoRGB((now % 3000L) / 3000f, 1f, 1f);
+        } else if (mode == 3) { // pulse
+            float p = 0.5f + 0.5f * (float) Math.sin(now / 200.0);
+            return Color.HSBtoRGB(0.6f, 0.4f + p * 0.6f, 1f);
+        }
+        return Color.HSBtoRGB(MainClient.hue, 1f, 1f);
     }
 
     private Vec3d lerpPos(Entity e, float tickDelta) {
@@ -63,19 +81,20 @@ public class VisualsBundle2 extends Module {
         Vec3d cam = camera.getPos();
         Vec3d pPos = mc.player.getPos();
         Matrix4f mat = matrices.peek().getPositionMatrix();
+
         long now = System.currentTimeMillis();
         float speed = Math.max(0.1f, pulseSpeed);
         float pulse = (float) (Math.sin(now / (300.0 / speed)) * 0.5 + 0.5);
         int fillAlpha = 55 + (int) (pulse * 45);
 
+        // === QUADS: кубы + хп ===
         BufferBuilder quads = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
             for (Entity e : mc.world.getEntities()) {
                 if (e instanceof PlayerEntity && e != mc.player && e.isAlive()) {
                     if (e.getPos().squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    Vec3d lp = lerpPos(e, tickDelta);
-                    Box b = e.getBoundingBox().offset(lp.x - e.getX(), lp.y - e.getY(), lp.z - e.getZ());
+                    Box b = interpolatedBox(e, tickDelta);
                     box(quads, mat, b, cam, 0f, fillAlpha);
                 }
             }
@@ -86,9 +105,7 @@ public class VisualsBundle2 extends Module {
             Entity t = hit.getEntity();
             if (t instanceof LivingEntity && t != mc.player && t.isAlive()) {
                 target = t;
-                Vec3d lp = lerpPos(t, tickDelta);
-                Box b = t.getBoundingBox().offset(lp.x - t.getX(), lp.y - t.getY(), lp.z - t.getZ());
-                box(quads, mat, b, cam, 0.2f, 180);
+                box(quads, mat, interpolatedBox(t, tickDelta), cam, 0.2f, 170);
             }
         }
 
@@ -96,8 +113,7 @@ public class VisualsBundle2 extends Module {
             for (Entity e : mc.world.getEntities()) {
                 if (e instanceof LivingEntity living && e != mc.player && living.isAlive()) {
                     if (e.getPos().squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    Vec3d lp = lerpPos(e, tickDelta);
-                    drawHealthBar(quads, mat, living, lp, cam);
+                    drawHealthBar(quads, mat, living, lerpPos(living, tickDelta), cam);
                 }
             }
         }
@@ -105,6 +121,7 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer qb = quads.endNullable();
         if (qb != null) BufferRenderer.drawWithGlobalProgram(qb);
 
+        // === TRIANGLES: кольца + конус ===
         BufferBuilder tris = tess.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
@@ -128,15 +145,14 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer tb = tris.endNullable();
         if (tb != null) BufferRenderer.drawWithGlobalProgram(tb);
 
+        // === LINES: обводка ===
         BufferBuilder lines = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         if (outlineESP) {
             for (Entity e : mc.world.getEntities()) {
                 if (e instanceof PlayerEntity && e != mc.player && e.isAlive()) {
                     if (e.getPos().squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    Vec3d lp = lerpPos(e, tickDelta);
-                    Box b = e.getBoundingBox().offset(lp.x - e.getX(), lp.y - e.getY(), lp.z - e.getZ());
-                    outline(lines, mat, b, cam, 0f, 200);
+                    outline(lines, mat, interpolatedBox(e, tickDelta), cam, 0f, 220);
                 }
             }
         }
@@ -144,9 +160,65 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer lb = lines.endNullable();
         if (lb != null) BufferRenderer.drawWithGlobalProgram(lb);
 
+        // === РУКА: шейдер-подобное свечение в view-space (без миксинов) ===
+        if (handGlow && mc.options.getPerspective().isFirstPerson()) {
+            renderHandGlow(tess);
+        }
+
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
+    }
+
+    private void renderHandGlow(Tessellator tess) {
+        // Рисуем в view-space: отдельный батч с identity-матрицей,
+        // координаты как у ванильной руки в первом лице.
+        BufferBuilder hb = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+        Matrix4f view = new Matrix4f();
+
+        int col = handColor();
+        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
+        int a = 220;
+
+        // Позиция руки/предмета в view-space (первое лицо)
+        float cx = 0.56f, cy = -0.52f, cz = -0.80f;
+        float sx = 0.26f, sy = 0.30f, sz = 0.26f;
+
+        // внешний контур
+        handBox(hb, view, cx, cy, cz, sx, sy, sz, r, g, b, a);
+        // внутренний яркий контур
+        int br = Math.min(255, r + 90), bg = Math.min(255, g + 90), bb = Math.min(255, b + 90);
+        handBox(hb, view, cx, cy, cz, sx * 0.85f, sy * 0.85f, sz * 0.85f, br, bg, bb, 140);
+
+        BuiltBuffer buf = hb.endNullable();
+        if (buf != null) BufferRenderer.drawWithGlobalProgram(buf);
+    }
+
+    private void handBox(BufferBuilder b, Matrix4f m, float cx, float cy, float cz,
+                         float sx, float sy, float sz, int r, int g, int bl, int a) {
+        float x1 = cx - sx, x2 = cx + sx;
+        float y1 = cy - sy, y2 = cy + sy;
+        float z1 = cz - sz, z2 = cz + sz;
+
+        line(b, m, x1, y1, z1, x2, y1, z1, r, g, bl, a);
+        line(b, m, x2, y1, z1, x2, y1, z2, r, g, bl, a);
+        line(b, m, x2, y1, z2, x1, y1, z2, r, g, bl, a);
+        line(b, m, x1, y1, z2, x1, y1, z1, r, g, bl, a);
+
+        line(b, m, x1, y2, z1, x2, y2, z1, r, g, bl, a);
+        line(b, m, x2, y2, z1, x2, y2, z2, r, g, bl, a);
+        line(b, m, x2, y2, z2, x1, y2, z2, r, g, bl, a);
+        line(b, m, x1, y2, z2, x1, y2, z1, r, g, bl, a);
+
+        line(b, m, x1, y1, z1, x1, y2, z1, r, g, bl, a);
+        line(b, m, x2, y1, z1, x2, y2, z1, r, g, bl, a);
+        line(b, m, x2, y1, z2, x2, y2, z2, r, g, bl, a);
+        line(b, m, x1, y1, z2, x1, y2, z2, r, g, bl, a);
+    }
+
+    private Box interpolatedBox(Entity e, float tickDelta) {
+        Vec3d lp = lerpPos(e, tickDelta);
+        return e.getBoundingBox().offset(lp.x - e.getX(), lp.y - e.getY(), lp.z - e.getZ());
     }
 
     private void box(BufferBuilder b, Matrix4f m, Box box, Vec3d c, float phase, int a) {
@@ -154,16 +226,23 @@ public class VisualsBundle2 extends Module {
         float x2 = (float)(box.maxX - c.x), y2 = (float)(box.maxY - c.y), z2 = (float)(box.maxZ - c.z);
         int col = getColor(phase);
         int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, bl = col & 0xFF;
+
+        // низ
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x2, y1, z1, r, g, bl, a);
         v(b, m, x2, y1, z2, r, g, bl, a); v(b, m, x1, y1, z2, r, g, bl, a);
+        // верх
         v(b, m, x1, y2, z1, r, g, bl, a); v(b, m, x1, y2, z2, r, g, bl, a);
         v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x2, y2, z1, r, g, bl, a);
+        // стороны
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x1, y2, z1, r, g, bl, a);
         v(b, m, x2, y2, z1, r, g, bl, a); v(b, m, x2, y1, z1, r, g, bl, a);
+
         v(b, m, x1, y1, z2, r, g, bl, a); v(b, m, x2, y1, z2, r, g, bl, a);
         v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x1, y2, z2, r, g, bl, a);
+
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x1, y1, z2, r, g, bl, a);
         v(b, m, x1, y2, z2, r, g, bl, a); v(b, m, x1, y2, z1, r, g, bl, a);
+
         v(b, m, x2, y1, z1, r, g, bl, a); v(b, m, x2, y2, z1, r, g, bl, a);
         v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x2, y1, z2, r, g, bl, a);
     }
