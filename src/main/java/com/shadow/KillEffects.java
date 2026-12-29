@@ -1,27 +1,56 @@
 package com.shadow;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.particle.ParticleTypes;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class KillEffects extends Module {
-    public KillEffects() {
-        super("KillEffects", false);
-    }
+    public static boolean enabled = true;
+    public static int particleCount = 24;
+
+    private final Set<Integer> deadIds = new HashSet<>();
+
+    public KillEffects() { super("KillEffects", false); }
 
     @Override
     public void onTick() {
-        if (mc.player == null || mc.world == null) return;
+        if (!enabled || mc.world == null || mc.player == null) return;
 
-        // Если игрок убил кого-то (можно проверять через mc.player.getRecentDamageSource() или список сущностей)
-        // Упрощенно: если рядом с игроком есть сущность с низким ХП (или умершая)
-        for (Entity entity : mc.world.getEntities()) {
-            if (entity instanceof LivingEntity && entity != mc.player && !entity.isAlive()) {
-                // Спавним частицы на месте смерти
-                mc.world.addParticle(ParticleTypes.EXPLOSION, entity.getX(), entity.getY(), entity.getZ(), 0, 0, 0);
-                mc.world.addParticle(ParticleTypes.FLAME, entity.getX(), entity.getY(), entity.getZ(), 0.1, 0.1, 0.1);
+        for (Entity e : mc.world.getEntities()) {
+            if (!(e instanceof LivingEntity living)) continue;
+            if (e == mc.player) continue;
+            if (e instanceof PlayerEntity p && p.isCreative()) continue;
+
+            if (!living.isAlive() && !deadIds.contains(e.getId())) {
+                deadIds.add(e.getId());
+                spawnBurst(living);
             }
+        }
+
+        deadIds.removeIf(id -> {
+            Entity e = mc.world.getEntityById(id);
+            return e == null || (e instanceof LivingEntity le && le.isAlive());
+        });
+    }
+
+    private void spawnBurst(LivingEntity e) {
+        if (mc.world == null) return;
+        double x = e.getX();
+        double y = e.getY() + e.getHeight() * 0.5;
+        double z = e.getZ();
+
+        for (int i = 0; i < particleCount; i++) {
+            double dx = (mc.world.random.nextDouble() - 0.5) * 1.2;
+            double dy = mc.world.random.nextDouble() * 1.0;
+            double dz = (mc.world.random.nextDouble() - 0.5) * 1.2;
+
+            mc.world.addParticle(ParticleTypes.TOTEM_OF_UNDYING, x, y, z, dx, dy, dz);
+            mc.world.addParticle(ParticleTypes.END_ROD, x, y, z, dx * 0.5, dy * 0.5, dz * 0.5);
+            mc.world.addParticle(ParticleTypes.FLAME, x, y, z, dx, dy, dz);
         }
     }
 }
