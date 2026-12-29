@@ -153,8 +153,7 @@ public class ClickGUI extends Screen {
                 MainClient.visualsBundle2.jumpCircles = !MainClient.visualsBundle2.jumpCircles;
                 this.clearAndInit();
             });
-            addButton("DamageInd: " + (MainClient.visualsBundle2.damageIndicator ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), 130, () -> {
-                MainClient.visualsBundle2.damageIndicator = !MainClient.visualsBundle2.damageIndicator;
+            addButton("DamageInd: OFF", col2X, contentY + (btnHeight + gap), 130, () -> {
                 this.clearAndInit();
             });
             addButton("HeldGlow: " + (MainClient.visualsBundle2.heldGlow ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 2, 130, () -> {
@@ -207,6 +206,15 @@ public class ClickGUI extends Screen {
                 this.clearAndInit();
             });
 
+            addButton("KillEffects: " + (MainClient.killEffects.isEnabled() ? "ON" : "OFF"), col2X, contentY, 130, () -> {
+                MainClient.killEffects.toggle();
+                this.clearAndInit();
+            });
+            addButton("KillSound: " + (MainClient.killSound.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), 130, () -> {
+                MainClient.killSound.toggle();
+                this.clearAndInit();
+            });
+
         } else if (currentCategory.equals("Movement")) {
             addButton("§cFly [BAN]§r: " + (MainClient.fly.isEnabled() ? "ON" : "OFF"), col1X, contentY, 130, () -> {
                 MainClient.fly.toggle();
@@ -247,10 +255,8 @@ public class ClickGUI extends Screen {
                 .dimensions(x, y, width, 18).build());
     }
 
-    // === LIQUID GLASS РЕНДЕР ===
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Затемнение фона
         this.renderBackground(context, mouseX, mouseY, delta);
 
         int panelWidth = 640;
@@ -258,19 +264,12 @@ public class ClickGUI extends Screen {
         int startX = (this.width - panelWidth) / 2;
         int startY = (this.height - panelHeight) / 2;
 
-        // Плавное появление (0..1 за 250мс)
         float appear = Math.min(1f, (System.currentTimeMillis() - openTime) / 250f);
 
-        // Тень под панелью
         context.fill(startX + 4, startY + 4, startX + panelWidth + 4, startY + panelHeight + 4, 0x40000000);
-
-        // Основной фон (стекло) — полупрозрачный тёмный
         context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0xB0000000);
-
-        // Блик сверху (как у стекла) — полупрозрачная белая полоса
         context.fill(startX + 10, startY + 2, startX + panelWidth - 10, startY + 6, 0x30FFFFFF);
 
-        // Переливающаяся рамка (радуга)
         float hue = (System.currentTimeMillis() % 3000) / 3000f;
         int r = (int)(Math.sin(hue * Math.PI * 2) * 127 + 128);
         int g = (int)(Math.sin((hue + 0.33f) * Math.PI * 2) * 127 + 128);
@@ -278,19 +277,17 @@ public class ClickGUI extends Screen {
         int border = 0xFF000000 | (r << 16) | (g << 8) | b;
         context.drawBorder(startX, startY, panelWidth, panelHeight, border);
 
-        // Заголовок (с градиентом/переливом)
         String title = "SHADOW CLIENT";
         int titleWidth = this.textRenderer.getWidth(title);
         int titleX = this.width / 2 - titleWidth / 2;
         int titleY = startY + 10;
         for (int i = 0; i < title.length(); i++) {
             String ch = String.valueOf(title.charAt(i));
-            int col = java.awt.Color.HSBtoRGB((hue + i * 0.06f) % 1f, 1f, 1f);
+            int col = Color.HSBtoRGB((hue + i * 0.06f) % 1f, 1f, 1f);
             context.drawTextWithShadow(this.textRenderer, ch, titleX, titleY, col);
             titleX += this.textRenderer.getWidth(ch);
         }
 
-        // Предупреждение [BAN] внизу
         context.drawTextWithShadow(this.textRenderer, "§c[!] Модули с [BAN] палятся на серверах", startX + 10, startY + panelHeight - 12, 0xFF5555);
 
         super.render(context, mouseX, mouseY, delta);
