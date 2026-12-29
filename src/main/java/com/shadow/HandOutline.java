@@ -3,7 +3,6 @@ package com.shadow;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
 
 public class HandOutline extends Module {
     public static boolean enabled = true;
@@ -52,7 +51,7 @@ public class HandOutline extends Module {
         int alpha = (int)((150 + flash * 105) * glowIntensity);
         alpha = Math.max(0, Math.min(255, alpha));
 
-        boolean[][] mask = getItemMask(mc, stack);
+        boolean[][] mask = buildMask(stack);
         int t = (int)Math.max(1, thickness + flash * 2.0f);
 
         for (int py = 0; py < MASK_SIZE; py++) {
@@ -79,35 +78,32 @@ public class HandOutline extends Module {
         }
     }
 
-    private boolean[][] getItemMask(MinecraftClient mc, ItemStack stack) {
+    private boolean[][] buildMask(ItemStack stack) {
         boolean[][] mask = new boolean[MASK_SIZE][MASK_SIZE];
-        Identifier id = net.minecraft.registry.Registries.ITEM.getId(stack.getItem());
-        Identifier tex = Identifier.of(id.getNamespace(), "textures/item/" + id.getPath() + ".png");
+        String name = stack.getItem().toString().toLowerCase();
 
-        try {
-            var img = mc.getTextureManager().getTexture(tex).getImage();
-            if (img == null) return fallbackMask(mask);
-            int w = img.getWidth(), h = img.getHeight();
-            int step = Math.max(1, w / MASK_SIZE);
-            for (int py = 0; py < MASK_SIZE; py++) {
-                for (int px = 0; px < MASK_SIZE; px++) {
-                    int sx = Math.min(w - 1, px * step);
-                    int sy = Math.min(h - 1, py * step);
-                    int a = (img.getColor(sx, sy) >>> 24) & 0xFF;
-                    mask[py][px] = a > 10;
+        if (name.contains("sword") || name.contains("axe") || name.contains("spear") || name.contains("trident")) {
+            // меч: диагональ
+            for (int y = 0; y < MASK_SIZE; y++) {
+                for (int x = 0; x < MASK_SIZE; x++) {
+                    mask[y][x] = Math.abs(x - y) <= 1 || (x > 10 && y < 5);
                 }
             }
-        } catch (Exception e) {
-            return fallbackMask(mask);
-        }
-        return mask;
-    }
-
-    private boolean[][] fallbackMask(boolean[][] mask) {
-        for (int y = 0; y < MASK_SIZE; y++) {
-            for (int x = 0; x < MASK_SIZE; x++) {
-                int dx = Math.abs(x - 8), dy = Math.abs(y - 8);
-                mask[y][x] = dx + dy <= 8;
+        } else if (name.contains("apple") || name.contains("pear") || name.contains("melon") || name.contains("berry")) {
+            // круг
+            for (int y = 0; y < MASK_SIZE; y++) {
+                for (int x = 0; x < MASK_SIZE; x++) {
+                    int dx = x - 8, dy = y - 8;
+                    mask[y][x] = dx * dx + dy * dy <= 30;
+                }
+            }
+        } else {
+            // дефолт — ромб
+            for (int y = 0; y < MASK_SIZE; y++) {
+                for (int x = 0; x < MASK_SIZE; x++) {
+                    int dx = Math.abs(x - 8), dy = Math.abs(y - 8);
+                    mask[y][x] = dx + dy <= 8;
+                }
             }
         }
         return mask;
