@@ -4,7 +4,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.option.Perspective;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
@@ -13,7 +12,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
@@ -26,12 +24,10 @@ public class VisualsBundle2 extends Module {
     public boolean pulseHalo = true;
     public boolean jumpCircles = true;
     public boolean damageIndicator = true;
-    public boolean heldGlow = true;
     public boolean rainbow = true;
     public boolean outlineESP = true;
     public boolean healthBar = true;
     public boolean targetRing = true;
-    public boolean trail = true;
     public float pulseSpeed = 1.0f;
     public float maxDistance = 50.0f;
 
@@ -64,18 +60,13 @@ public class VisualsBundle2 extends Module {
         Tessellator tess = Tessellator.getInstance();
         Vec3d cam = camera.getPos();
         Vec3d pPos = mc.player.getPos();
+        Matrix4f mat = matrices.peek().getPositionMatrix();
         long now = System.currentTimeMillis();
         float speed = Math.max(0.1f, pulseSpeed);
         float pulse = (float) (Math.sin(now / (300.0 / speed)) * 0.5 + 0.5);
         int fillAlpha = 55 + (int) (pulse * 45);
 
-        // Матрица с поворотом камеры для мировых визуалов
-        matrices.push();
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0f));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-        Matrix4f mat = matrices.peek().getPositionMatrix();
-
-        // === QUADS (кубы + хп) ===
+        // === QUADS (кубы + healthbar) ===
         BufferBuilder quads = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
@@ -113,7 +104,7 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer qb = quads.endNullable();
         if (qb != null) BufferRenderer.drawWithGlobalProgram(qb);
 
-        // === TRIANGLES (кольца/конусы) ===
+        // === TRIANGLES (кольца + конусы) ===
         BufferBuilder tris = tess.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
@@ -126,13 +117,8 @@ public class VisualsBundle2 extends Module {
             }
         }
 
-        if (pulseHalo) {
-            ring(tris, mat, pPos.x - cam.x, pPos.y - cam.y + 0.02, pPos.z - cam.z, 0.45f, 0.65f);
-        }
-
-        if (jumpCircles && !mc.player.isOnGround()) {
-            ring(tris, mat, pPos.x - cam.x, pPos.y - cam.y + 0.01, pPos.z - cam.z, 0.5f, 0.85f);
-        }
+        if (pulseHalo) ring(tris, mat, pPos.x - cam.x, pPos.y - cam.y + 0.02, pPos.z - cam.z, 0.45f, 0.65f);
+        if (jumpCircles && !mc.player.isOnGround()) ring(tris, mat, pPos.x - cam.x, pPos.y - cam.y + 0.01, pPos.z - cam.z, 0.5f, 0.85f);
 
         if (targetRing && target != null) {
             Vec3d lp = lerpPos(target, tickDelta);
@@ -156,48 +142,12 @@ public class VisualsBundle2 extends Module {
             }
         }
 
-        // === HELD GLOW (view-space, БЕЗ поворота камеры) ===
-        if (heldGlow && mc.options.getPerspective().isFirstPerson()) {
-            Matrix4f viewMat = new Matrix4f();
-            int col = getColor(0.5f);
-            int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, b = col & 0xFF;
-            heldBox(lines, viewMat, r, g, b, 240, 0.27f, 0.25f, 0.25f);
-            heldBox(lines, viewMat, r, g, b, 110, 0.30f, 0.28f, 0.28f);
-        }
-
         BuiltBuffer lb = lines.endNullable();
         if (lb != null) BufferRenderer.drawWithGlobalProgram(lb);
-
-        matrices.pop();
 
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
-    }
-
-    private void heldBox(BufferBuilder b, Matrix4f m, int r, int g, int bl, int a, float sx, float sy, float sz) {
-        // Ванильная позиция руки в view-space
-        float cx = 0.56f, cy = -0.52f, cz = -0.80f;
-
-        float x1 = cx - sx, x2 = cx + sx;
-        float y1 = cy - sy, y2 = cy + sy;
-        float z1 = cz - sz, z2 = cz + sz;
-
-        // нижняя грань
-        line(b, m, x1, y1, z1, x2, y1, z1, r, g, bl, a);
-        line(b, m, x2, y1, z1, x2, y1, z2, r, g, bl, a);
-        line(b, m, x2, y1, z2, x1, y1, z2, r, g, bl, a);
-        line(b, m, x1, y1, z2, x1, y1, z1, r, g, bl, a);
-        // верхняя грань
-        line(b, m, x1, y2, z1, x2, y2, z1, r, g, bl, a);
-        line(b, m, x2, y2, z1, x2, y2, z2, r, g, bl, a);
-        line(b, m, x2, y2, z2, x1, y2, z2, r, g, bl, a);
-        line(b, m, x1, y2, z2, x1, y2, z1, r, g, bl, a);
-        // рёбра
-        line(b, m, x1, y1, z1, x1, y2, z1, r, g, bl, a);
-        line(b, m, x2, y1, z1, x2, y2, z1, r, g, bl, a);
-        line(b, m, x2, y1, z2, x2, y2, z2, r, g, bl, a);
-        line(b, m, x1, y1, z2, x1, y2, z2, r, g, bl, a);
     }
 
     private void box(BufferBuilder b, Matrix4f m, Box box, Vec3d c, float phase, int a) {
@@ -303,6 +253,6 @@ public class VisualsBundle2 extends Module {
     }
 
     public void renderHud(DrawContext context, MinecraftClient mc) {
-        // Заголовок рисует Watermark, чтобы не было наложения SHADOW CLIENT / ТЕНЕВОЙ КЛИЕНТ
+        // Заголовок рисует Watermark; рука — в HandOutline
     }
 }
