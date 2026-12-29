@@ -24,6 +24,8 @@ public class VisualsBundle2 extends Module {
     public boolean pulseHalo = true;
     public boolean jumpCircles = true;
     public boolean damageIndicator = true;
+    public boolean heldGlow = true;
+    public boolean trail = true;
     public boolean rainbow = true;
     public boolean outlineESP = true;
     public boolean healthBar = true;
@@ -66,7 +68,6 @@ public class VisualsBundle2 extends Module {
         float pulse = (float) (Math.sin(now / (300.0 / speed)) * 0.5 + 0.5);
         int fillAlpha = 55 + (int) (pulse * 45);
 
-        // === QUADS (кубы + healthbar) ===
         BufferBuilder quads = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
@@ -104,7 +105,6 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer qb = quads.endNullable();
         if (qb != null) BufferRenderer.drawWithGlobalProgram(qb);
 
-        // === TRIANGLES (кольца + конусы) ===
         BufferBuilder tris = tess.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
@@ -128,7 +128,6 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer tb = tris.endNullable();
         if (tb != null) BufferRenderer.drawWithGlobalProgram(tb);
 
-        // === LINES (обводка) ===
         BufferBuilder lines = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         if (outlineESP) {
@@ -252,7 +251,5 @@ public class VisualsBundle2 extends Module {
         v(b, m, x2, y + h / 2, z2, r, g, bl, a); v(b, m, x1, y + h / 2, z1, r, g, bl, a);
     }
 
-    public void renderHud(DrawContext context, MinecraftClient mc) {
-        // Заголовок рисует Watermark; рука — в HandOutline
-    }
+    public void renderHud(DrawContext context, MinecraftClient mc) { }
 }
