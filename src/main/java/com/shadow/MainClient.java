@@ -36,10 +36,13 @@ public class MainClient implements ClientModInitializer {
     public static VisualsBundle2 visualsBundle2;
     public static CombatBundle combatBundle;
     public static DancingCat dancingCat;
+    public static HandOutline handOutline;
+    public static HandShader handShader;
     public static float hue = 0.75f;
 
     private static KeyBinding menuKey;
     public static int introTimer = 0;
+    private static boolean prevSwing = false;
 
     @Override
     public void onInitializeClient() {
@@ -65,6 +68,8 @@ public class MainClient implements ClientModInitializer {
         visualsBundle2 = new VisualsBundle2();
         combatBundle = new CombatBundle();
         dancingCat = new DancingCat();
+        handOutline = new HandOutline();
+        handShader = new HandShader();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(radarHack);
@@ -75,6 +80,7 @@ public class MainClient implements ClientModInitializer {
         modules.add(pulseHalo); modules.add(chinaHat);
         modules.add(visualsBundle); modules.add(visualsBundle2);
         modules.add(combatBundle); modules.add(dancingCat);
+        modules.add(handOutline); modules.add(handShader);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
@@ -85,6 +91,13 @@ public class MainClient implements ClientModInitializer {
             if (noHurtCam != null && noHurtCam.isEnabled() && client.player != null) {
                 client.player.hurtTime = 0;
             }
+
+            // вспышка контура руки при взмахе/ударе
+            if (client.player != null) {
+                if (client.player.handSwinging && !prevSwing) HandOutline.onAttack();
+                prevSwing = client.player.handSwinging;
+            }
+
             while (menuKey.wasPressed()) {
                 if (client.player != null) client.setScreen(new ClickGUI());
             }
@@ -106,12 +119,12 @@ public class MainClient implements ClientModInitializer {
                 drawContext.drawTextWithShadow(mc.textRenderer, text, centerX, centerY, color);
             }
 
-            drawContext.fill(5, 5, 125, 18, 0x60000000); 
+            drawContext.fill(5, 5, 125, 18, 0x60000000);
             drawContext.drawTextWithShadow(mc.textRenderer, "§d§lТеневой §fКлиент", 8, 8, 0xFFFFFF);
             int y = 25;
             for (Module m : modules) {
                 if (m.isEnabled()) {
-                    drawContext.fill(5, y - 1, 85, y + 9, 0x60000000); 
+                    drawContext.fill(5, y - 1, 85, y + 9, 0x60000000);
                     drawContext.drawTextWithShadow(mc.textRenderer, "§7" + m.getName(), 8, y, 0xFFAA00);
                     y += 12;
                 }
@@ -129,13 +142,15 @@ public class MainClient implements ClientModInitializer {
                 }
             }
             if (visualsBundle2.isEnabled()) visualsBundle2.renderHud(drawContext, mc);
+            if (handOutline.isEnabled()) handOutline.renderHud(drawContext, mc);
         });
 
         WorldRenderEvents.END.register((context) -> {
-            if (targetESP.isEnabled()) targetESP.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
-            if (pulseESP.isEnabled()) pulseESP.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
-            if (pulseHalo.isEnabled()) pulseHalo.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
-            if (chinaHat.isEnabled()) chinaHat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            // Отдельные визуалы отключены, чтобы не было двойной отрисовки с VisualsBundle2
+            // if (targetESP.isEnabled()) targetESP.render(...);
+            // if (pulseESP.isEnabled()) pulseESP.render(...);
+            // if (pulseHalo.isEnabled()) pulseHalo.render(...);
+            // if (chinaHat.isEnabled()) chinaHat.render(...);
             if (visualsBundle.isEnabled()) visualsBundle.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (visualsBundle2.isEnabled()) visualsBundle2.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
             if (dancingCat.isEnabled()) dancingCat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
