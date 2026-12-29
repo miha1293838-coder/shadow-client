@@ -9,8 +9,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class KillEffects extends Module {
-    public static boolean enabled = true;
-    public static int particleCount = 24;
+    public int particleCount = 24;
 
     private final Set<Integer> deadIds = new HashSet<>();
 
@@ -18,7 +17,7 @@ public class KillEffects extends Module {
 
     @Override
     public void onTick() {
-        if (!enabled || mc.world == null || mc.player == null) return;
+        if (!isEnabled() || mc.world == null || mc.player == null) return;
 
         for (Entity e : mc.world.getEntities()) {
             if (!(e instanceof LivingEntity living)) continue;
