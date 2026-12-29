@@ -181,9 +181,8 @@ public class ClickGUI extends Screen {
                 MainClient.visualsBundle2.trail = !MainClient.visualsBundle2.trail;
                 this.clearAndInit();
             });
-
-            addButton("HandShader: " + shaderName(HandShader.mode), col3X, contentY + (btnHeight + gap) * 4, 150, () -> {
-                HandShader.mode = (HandShader.mode + 1) % 5;
+            addButton("HandShader: " + HandShader.modeName(HandShader.mode), col3X, contentY + (btnHeight + gap) * 4, 150, () -> {
+                HandShader.mode = (HandShader.mode + 1) % 7;
                 this.clearAndInit();
             });
 
@@ -192,6 +191,9 @@ public class ClickGUI extends Screen {
             }));
             this.addDrawableChild(new Slider(col2X, contentY + (btnHeight + gap) * 5, 180, 18, "Дистанция", 20.0f, 100.0f, MainClient.visualsBundle2.maxDistance, value -> {
                 MainClient.visualsBundle2.maxDistance = value;
+            }));
+            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap) * 5, 180, 18, "Сила руки", 0.2f, 1.5f, HandShader.intensity, value -> {
+                HandShader.intensity = value;
             }));
             this.addDrawableChild(new Slider(col1X, contentY + (btnHeight + gap) * 6, 180, 18, "Цвет", 0.0f, 1.0f, MainClient.hue, value -> {
                 MainClient.hue = value;
@@ -260,16 +262,6 @@ public class ClickGUI extends Screen {
                 .dimensions(x, y, width, 18).build());
     }
 
-    private String shaderName(int mode) {
-        return switch (mode) {
-            case 0 -> "Fire";
-            case 1 -> "Water";
-            case 2 -> "Rainbow";
-            case 3 -> "Pulse";
-            default -> "Off";
-        };
-    }
-
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
@@ -289,16 +281,16 @@ public class ClickGUI extends Screen {
         // Тень
         context.fill(startX + 6, startY + 6, startX + panelWidth + 6, startY + panelHeight + 6, 0x55000000);
 
-        // Стекло (несколько слоёв для имитации блюра)
+        // Стекло (слои)
         context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0xC0101018);
         context.fill(startX + 2, startY + 2, startX + panelWidth - 2, startY + panelHeight - 2, 0x80161A22);
         context.fill(startX + 4, startY + 4, startX + panelWidth - 4, startY + panelHeight - 4, 0x401E242E);
 
-        // Блик сверху
+        // Блик
         context.fill(startX + 12, startY + 3, startX + panelWidth - 12, startY + 7, 0x40FFFFFF);
         context.fill(startX + 12, startY + 8, startX + panelWidth - 12, startY + 9, 0x20FFFFFF);
 
-        // Радужная рамка
+        // Рамка
         context.drawBorder(startX, startY, panelWidth, panelHeight, border);
 
         // Сайдбар
