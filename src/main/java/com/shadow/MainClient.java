@@ -50,10 +50,10 @@ public class MainClient implements ClientModInitializer {
     private static KeyBinding menuKey;
     public static int introTimer = 0;
     private static boolean prevSwing = false;
+    private static boolean loadingShown = false;
 
     @Override
     public void onInitializeClient() {
-        // --- Создание модулей ---
         legitAura = new LegitAura();
         autoTotem = new AutoTotem();
         autoSprint = new AutoSprint();
@@ -82,10 +82,8 @@ public class MainClient implements ClientModInitializer {
         minecraftOptimizer = new MinecraftOptimizer();
         tracers = new Tracers();
 
-        // HandOutline включаем по умолчанию (в init звук не сыграет, т.к. player == null)
         if (!handOutline.isEnabled()) handOutline.toggle();
 
-        // --- Список модулей ---
         modules.add(legitAura);
         modules.add(autoTotem);
         modules.add(autoSprint);
@@ -114,15 +112,12 @@ public class MainClient implements ClientModInitializer {
         modules.add(minecraftOptimizer);
         modules.add(tracers);
 
-        // --- Загрузка конфига ---
         ConfigManager.load();
 
-        // --- Клавиша меню ---
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
         ));
 
-        // --- Тик ---
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module m : modules) {
                 if (m.isEnabled()) m.onTick();
@@ -145,18 +140,20 @@ public class MainClient implements ClientModInitializer {
 
             if (client.player != null) {
                 if (introTimer < 100) introTimer++;
+
+                if (!loadingShown) {
+                    loadingShown = true;
+                    client.setScreen(new LoadingScreen());
+                }
             } else {
                 introTimer = 0;
             }
 
-            // автосохранение раз в 2 секунды
             ConfigManager.saveThrottled();
         });
 
-        // --- Сохранение при выходе из мира ---
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ConfigManager.save());
 
-        // --- HUD ---
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player == null || mc.options.hudHidden) return;
@@ -206,7 +203,6 @@ public class MainClient implements ClientModInitializer {
             if (handOutline.isEnabled()) handOutline.renderHud(drawContext, mc);
         });
 
-        // --- Рендер мира ---
         WorldRenderEvents.END.register((context) -> {
             float tick = context.tickCounter().getTickDelta(true);
 
@@ -219,9 +215,6 @@ public class MainClient implements ClientModInitializer {
             if (tracers.isEnabled()) {
                 tracers.render(context.matrixStack(), context.camera(), tick);
             }
-            // Старый VisualsBundle не рендерим, чтобы не было дублей с VisualsBundle2.
-            // Если нужен — раскомментируй:
-            // if (visualsBundle.isEnabled()) visualsBundle.render(context.matrixStack(), context.camera(), tick);
         });
     }
 }
