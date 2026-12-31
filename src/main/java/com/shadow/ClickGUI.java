@@ -41,6 +41,7 @@ public class ClickGUI extends Screen {
         int btnHeight = (int) (18 * ui);
         int gap = (int) (5 * ui);
         int btnW = (int) (150 * ui);
+        int sliderW = (int) (180 * ui);
 
         if (currentCategory.equals("Combat")) {
             addButton("KillAura: " + (MainClient.legitAura.isEnabled() ? "ON" : "OFF"), col1X, contentY, btnW, btnHeight, () -> {
@@ -75,8 +76,8 @@ public class ClickGUI extends Screen {
                 MainClient.combatBundle.autoRespawn = !MainClient.combatBundle.autoRespawn; this.clearAndInit();
             });
 
-            this.addDrawableChild(new Slider(col3X, contentY, (int) (180 * ui), btnHeight, "Радиус", 2.0f, 6.0f, (float) MainClient.legitAura.RANGE, v -> MainClient.legitAura.RANGE = v));
-            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap), (int) (180 * ui), btnHeight, "Задержка", 1.0f, 20.0f, (float) MainClient.legitAura.MIN_DELAY, v -> {
+            this.addDrawableChild(new Slider(col3X, contentY, sliderW, btnHeight, "Радиус", 2.0f, 6.0f, (float) MainClient.legitAura.RANGE, v -> MainClient.legitAura.RANGE = v));
+            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap), sliderW, btnHeight, "Задержка", 1.0f, 20.0f, (float) MainClient.legitAura.MIN_DELAY, v -> {
                 MainClient.legitAura.MIN_DELAY = (int) (float) v;
                 if (MainClient.legitAura.MAX_DELAY < MainClient.legitAura.MIN_DELAY) MainClient.legitAura.MAX_DELAY = MainClient.legitAura.MIN_DELAY + 3;
             }));
@@ -102,6 +103,7 @@ public class ClickGUI extends Screen {
             addButton("DamageInd: OFF", col2X, contentY + (btnHeight + gap), btnW, btnHeight, () -> this.clearAndInit());
             addButton("HeldGlow: " + (MainClient.visualsBundle2.heldGlow ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> { MainClient.visualsBundle2.heldGlow = !MainClient.visualsBundle2.heldGlow; this.clearAndInit(); });
             addButton("Rainbow: " + (MainClient.visualsBundle2.rainbow ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 3, btnW, btnHeight, () -> { MainClient.visualsBundle2.rainbow = !MainClient.visualsBundle2.rainbow; this.clearAndInit(); });
+            addButton("HandOutline: " + (MainClient.handOutline.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 4, btnW, btnHeight, () -> { MainClient.handOutline.toggle(); this.clearAndInit(); });
 
             addButton("OutlineESP: " + (MainClient.visualsBundle2.outlineESP ? "ON" : "OFF"), col3X, contentY, btnW, btnHeight, () -> { MainClient.visualsBundle2.outlineESP = !MainClient.visualsBundle2.outlineESP; this.clearAndInit(); });
             addButton("HealthBar: " + (MainClient.visualsBundle2.healthBar ? "ON" : "OFF"), col3X, contentY + (btnHeight + gap), btnW, btnHeight, () -> { MainClient.visualsBundle2.healthBar = !MainClient.visualsBundle2.healthBar; this.clearAndInit(); });
@@ -109,30 +111,30 @@ public class ClickGUI extends Screen {
             addButton("Trail: " + (MainClient.visualsBundle2.trail ? "ON" : "OFF"), col3X, contentY + (btnHeight + gap) * 3, btnW, btnHeight, () -> { MainClient.visualsBundle2.trail = !MainClient.visualsBundle2.trail; this.clearAndInit(); });
             addButton("HandShader: " + HandShader.modeName(HandShader.mode), col3X, contentY + (btnHeight + gap) * 4, btnW, btnHeight, () -> { HandShader.mode = (HandShader.mode + 1) % 5; this.clearAndInit(); });
 
-            this.addDrawableChild(new Slider(col1X, contentY + (btnHeight + gap) * 5, (int) (180 * ui), btnHeight, "Скорость пульса", 0.5f, 2.0f, MainClient.visualsBundle2.pulseSpeed, v -> MainClient.visualsBundle2.pulseSpeed = v));
-            this.addDrawableChild(new Slider(col2X, contentY + (btnHeight + gap) * 5, (int) (180 * ui), btnHeight, "Дистанция", 20.0f, 100.0f, MainClient.visualsBundle2.maxDistance, v -> MainClient.visualsBundle2.maxDistance = v));
-            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap) * 5, (int) (180 * ui), btnHeight, "Сила руки", 0.2f, 1.5f, HandShader.intensity, v -> HandShader.intensity = v));
-            this.addDrawableChild(new Slider(col1X, contentY + (btnHeight + gap) * 6, (int) (180 * ui), btnHeight, "Цвет", 0.0f, 1.0f, MainClient.hue, v -> MainClient.hue = v));
+            this.addDrawableChild(new Slider(col1X, contentY + (btnHeight + gap) * 5, sliderW, btnHeight, "Скорость пульса", 0.5f, 2.0f, MainClient.visualsBundle2.pulseSpeed, v -> MainClient.visualsBundle2.pulseSpeed = v));
+            this.addDrawableChild(new Slider(col2X, contentY + (btnHeight + gap) * 5, sliderW, btnHeight, "Дистанция", 20.0f, 100.0f, MainClient.visualsBundle2.maxDistance, v -> MainClient.visualsBundle2.maxDistance = v));
+            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap) * 5, sliderW, btnHeight, "Сила руки", 0.2f, 1.5f, HandShader.intensity, v -> HandShader.intensity = v));
+            this.addDrawableChild(new Slider(col1X, contentY + (btnHeight + gap) * 6, sliderW, btnHeight, "Цвет", 0.0f, 1.0f, MainClient.hue, v -> MainClient.hue = v));
 
         } else if (currentCategory.equals("Misc")) {
             addButton("AutoTotem: " + (MainClient.autoTotem.isEnabled() ? "ON" : "OFF"), col1X, contentY, btnW, btnHeight, () -> { MainClient.autoTotem.toggle(); this.clearAndInit(); });
             addButton("AutoSprint: " + (MainClient.autoSprint.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap), btnW, btnHeight, () -> { MainClient.autoSprint.toggle(); this.clearAndInit(); });
             addButton("AutoArmor: " + (MainClient.autoArmor.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> { MainClient.autoArmor.toggle(); this.clearAndInit(); });
+            addButton("MinecraftOpt: " + (MainClient.minecraftOptimizer.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, btnW, btnHeight, () -> { MainClient.minecraftOptimizer.toggle(); this.clearAndInit(); });
+
             addButton("KillEffects: " + (MainClient.killEffects.isEnabled() ? "ON" : "OFF"), col2X, contentY, btnW, btnHeight, () -> { MainClient.killEffects.toggle(); this.clearAndInit(); });
             addButton("KillSound: " + (MainClient.killSound.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), btnW, btnHeight, () -> { MainClient.killSound.toggle(); this.clearAndInit(); });
-            addButton("MinecraftOpt: " + (MainClient.minecraftOptimizer.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> {
-                MainClient.minecraftOptimizer.toggle(); this.clearAndInit();
+            addButton("Optimization: " + (MainClient.optimization.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> { MainClient.optimization.toggle(); this.clearAndInit(); });
+            addButton("Textures 1x2: " + (Optimization.lowTextures ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 3, btnW, btnHeight, () -> {
+                Optimization.lowTextures = !Optimization.lowTextures;
+                if (Optimization.lowTextures) TexturesManager.enableLowTextures();
+                else TexturesManager.disableLowTextures();
+                this.clearAndInit();
             });
 
-            this.addDrawableChild(new Slider(col3X, contentY, (int) (180 * ui), btnHeight, "Лимит ОЗУ (МБ)", 800f, 2048f, MainClient.minecraftOptimizer.memLimitMb, v -> {
-                MainClient.minecraftOptimizer.memLimitMb = (int)(float) v;
-            }));
-            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap), (int) (180 * ui), btnHeight, "Чанки", 2f, 12f, MainClient.minecraftOptimizer.renderDistance, v -> {
-                MainClient.minecraftOptimizer.renderDistance = (int)(float) v;
-            }));
-            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap) * 2, (int) (180 * ui), btnHeight, "Лимит FPS", 30f, 120f, MainClient.minecraftOptimizer.maxFps, v -> {
-                MainClient.minecraftOptimizer.maxFps = (int)(float) v;
-            }));
+            this.addDrawableChild(new Slider(col3X, contentY, sliderW, btnHeight, "Чанки", 2f, 12f, (float) MainClient.minecraftOptimizer.renderDistance, v -> MainClient.minecraftOptimizer.renderDistance = (int) (float) v));
+            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap), sliderW, btnHeight, "Лимит FPS", 30f, 120f, (float) MainClient.minecraftOptimizer.maxFps, v -> MainClient.minecraftOptimizer.maxFps = (int) (float) v));
+            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap) * 2, sliderW, btnHeight, "Лимит ОЗУ (МБ)", 800f, 2048f, Optimization.memLimitMb, v -> Optimization.memLimitMb = (int) (float) v));
 
         } else if (currentCategory.equals("Movement")) {
             addButton("§cFly [BAN]§r: " + (MainClient.fly.isEnabled() ? "ON" : "OFF"), col1X, contentY, btnW, btnHeight, () -> { MainClient.fly.toggle(); this.clearAndInit(); });
