@@ -19,13 +19,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class HeldItemRendererMixin {
 
     private static final ShaderProgramKey FIRE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR_TEXTURE);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR);
     private static final ShaderProgramKey WATER_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR_TEXTURE);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR);
     private static final ShaderProgramKey RAINBOW_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR_TEXTURE);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR);
     private static final ShaderProgramKey PULSE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR_TEXTURE);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR);
 
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void shadow$beforeRenderItem(
