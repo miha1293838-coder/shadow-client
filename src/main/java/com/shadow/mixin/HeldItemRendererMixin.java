@@ -16,17 +16,22 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Map;
+import java.util.Set;
+
 @Mixin(HeldItemRenderer.class)
 public class HeldItemRendererMixin {
 
+    private static final Defines EMPTY_DEFINES = new Defines(Map.of(), Set.of());
+
     private static final ShaderProgramKey FIRE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR, new Defines());
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR, EMPTY_DEFINES);
     private static final ShaderProgramKey WATER_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR, new Defines());
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR, EMPTY_DEFINES);
     private static final ShaderProgramKey RAINBOW_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR, new Defines());
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR, EMPTY_DEFINES);
     private static final ShaderProgramKey PULSE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR, new Defines());
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR, EMPTY_DEFINES);
 
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void shadow$beforeRenderItem(
