@@ -1,58 +1,122 @@
 package com.shadow;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.render.*;
+import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
-public class LineRadar extends Module {
+import java.awt.Color;
 
-    public LineRadar() {
-        super("LineRadar", false);
+public class Tracers extends Module {
+    public boolean mobTracers = true;
+    public float maxDistance = 60.0f;
+    public boolean rainbow = true;
+
+    private static final Matrix4f IDENTITY_MATRIX = new Matrix4f();
+
+    private long lastColorUpdateMs = 0L;
+    private float cachedR = 1.0f;
+    private float cachedG = 1.0f;
+    private float cachedB = 1.0f;
+
+    public Tracers() { super("Tracers", false); }
+
+    private void updateColorCache(long nowMs) {
+        if (nowMs - lastColorUpdateMs < 60L) return;
+        lastColorUpdateMs = nowMs;
+        float hue = rainbow ? (nowMs % 4000L) / 4000.0f : MainClient.hue;
+        int rgb = Color.HSBtoRGB(hue, 0.75f, 1.0f);
+        cachedR = ((rgb >> 16) & 0xFF) / 255.0f;
+        cachedG = ((rgb >> 8) & 0xFF) / 255.0f;
+        cachedB = (rgb & 0xFF) / 255.0f;
     }
 
     public void render(MatrixStack matrices, Camera camera, float tickDelta) {
-        if (!isEnabled() || mc.world == null || mc.player == null) return;
+        if (!isEnabled() || mc.world == null || mc.player == null || camera == null) return;
 
-        // НЕ отключаем depth test — линии не видны сквозь стены (легитно)
+        long now = System.currentTimeMillis();
+        updateColorCache(now);
+
+        Vec3d cam = camera.getPos();
+        double camX = cam.x, camY = cam.y, camZ = cam.z;
+
+        double px = MathHelper.lerp(tickDelta, mc.player.prevX, mc.player.getX());
+        double py = MathHelper.lerp(tickDelta, mc.player.prevY, mc.player.getY())
+                + mc.player.getEyeHeight(mc.player.getPose());
+        double pz = MathHelper.lerp(tickDelta, mc.player.prevZ, mc.player.getZ());
+
+        float startX = (float) (px - camX);
+        float startY = (float) (py - camY);
+        float startZ = (float) (pz - camZ);
+
+        float pitchRad = (float) Math.toRadians(camera.getPitch());
+        float yawRad = (float) Math.toRadians(camera.getYaw());
+        float cosPitch = MathHelper.cos(pitchRad);
+        double dirX = -MathHelper.sin(yawRad) * cosPitch;
+        double dirY = -MathHelper.sin(pitchRad);
+        double dirZ = MathHelper.cos(yawRad) * cosPitch;
+
+        double maxDistSq = (double) maxDistance * (double) maxDistance;
+        boolean cullOffscreen = Optimization.cullOffscreen;
+
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
-        Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder buffer = tessellator.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+        Tessellator tess = Tessellator.getInstance();
+        BufferBuilder lines = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+        Matrix4f mat = IDENTITY_MATRIX;
+        boolean hasLines = false;
 
-        Vec3d cameraPos = camera.getPos();
-        Vec3d playerPos = mc.player.getPos();
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
+        float r = cachedR, g = cachedG, b = cachedB, a = 0.8f;
 
-        for (Entity entity : mc.world.getEntities()) {
-            if (entity instanceof PlayerEntity && entity != mc.player && entity.isAlive()) {
-                // Ограничение дистанции — только в радиусе 30 блоков
-                if (mc.player.distanceTo(entity) > 30.0) continue;
+        for (Entity e : mc.world.getEntities()) {
+            if (!(e instanceof LivingEntity living)) continue;
+            if (!living.isAlive() || e == mc.player) continue;
 
-                Vec3d targetPos = entity.getPos();
+            boolean isPlayer = e instanceof PlayerEntity;
+            boolean isMob = e instanceof MobEntity;
+            if (!isPlayer && (!isMob || !mobTracers)) continue;
 
-                double x1 = playerPos.x - cameraPos.x;
-                double y1 = playerPos.y + mc.player.getEyeHeight(mc.player.getPose()) - cameraPos.y;
-                double z1 = playerPos.z - cameraPos.z;
+            double ix = MathHelper.lerp(tickDelta, living.prevX, living.getX());
+            double iy = MathHelper.lerp(tickDelta, living.prevY, living.getY()) + living.getHeight() * 0.5;
+            double iz = MathHelper.lerp(tickDelta, living.prevZ, living.getZ());
 
-                double x2 = targetPos.x - cameraPos.x;
-                double y2 = targetPos.y + entity.getHeight() / 2 - cameraPos.y;
-                double z2 = targetPos.z - cameraPos.z;
+            double dx = ix - camX, dy = iy - camY, dz = iz - camZ;
+            double distSq = dx * dx + dy * dy + dz * dz;
+            if (distSq > maxDistSq) continue;
 
-                // Фиолетовый цвет, полупрозрачный
-                buffer.vertex(matrix, (float) x1, (float) y1, (float) z1).color(170, 0, 255, 120);
-                buffer.vertex(matrix, (float) x2, (float) y2, (float) z2).color(170, 0, 255, 120);
+            if (cullOffscreen && distSq > 4.0) {
+                if (dx * dirX + dy * dirY + dz * dirZ <= 0.0) continue;
             }
+
+            lines.vertex(mat, startX, startY, startZ).color(r, g, b, a);
+            lines.vertex(mat, (float) dx, (float) dy, (float) dz).color(r, g, b, a);
+            hasLines = true;
         }
 
-        BufferRenderer.drawWithGlobalProgram(buffer.end());
+        if (hasLines) {
+            BuiltBuffer built = lines.endNullable();
+            if (built != null) BufferRenderer.drawWithGlobalProgram(built);
+        }
 
         RenderSystem.enableCull();
+        RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
     }
 }
