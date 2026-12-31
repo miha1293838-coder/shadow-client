@@ -3,17 +3,20 @@ package com.shadow;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class MainClient implements ClientModInitializer {
     public static final List<Module> modules = new ArrayList<>();
+
     public static LegitAura legitAura;
     public static AutoTotem autoTotem;
     public static AutoSprint autoSprint;
@@ -40,6 +43,8 @@ public class MainClient implements ClientModInitializer {
     public static HandShader handShader;
     public static Optimization optimization;
     public static MinecraftOptimizer minecraftOptimizer;
+    public static Tracers tracers;
+
     public static float hue = 0.75f;
 
     private static KeyBinding menuKey;
@@ -48,6 +53,7 @@ public class MainClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // --- Создание модулей ---
         legitAura = new LegitAura();
         autoTotem = new AutoTotem();
         autoSprint = new AutoSprint();
@@ -74,45 +80,83 @@ public class MainClient implements ClientModInitializer {
         handShader = new HandShader();
         optimization = new Optimization();
         minecraftOptimizer = new MinecraftOptimizer();
+        tracers = new Tracers();
 
-        // HandOutline включаем по умолчанию (модуль стартует выключенным)
-        // В onInitializeClient mc.player == null, поэтому звук кнопки не проиграется
+        // HandOutline включаем по умолчанию (в init звук не сыграет, т.к. player == null)
         if (!handOutline.isEnabled()) handOutline.toggle();
 
-        modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
-        modules.add(autoArmor); modules.add(radarHack);
-        modules.add(noHurtCam); modules.add(trapRadar);
-        modules.add(fly); modules.add(noFall); modules.add(safeWalk);
-        modules.add(jesus); modules.add(bridging); modules.add(killEffects);
-        modules.add(killSound); modules.add(targetESP); modules.add(pulseESP);
-        modules.add(pulseHalo); modules.add(chinaHat);
-        modules.add(visualsBundle); modules.add(visualsBundle2);
-        modules.add(combatBundle); modules.add(dancingCat);
-        modules.add(handOutline); modules.add(handShader);
-        modules.add(optimization); modules.add(minecraftOptimizer);
+        // --- Список модулей ---
+        modules.add(legitAura);
+        modules.add(autoTotem);
+        modules.add(autoSprint);
+        modules.add(autoArmor);
+        modules.add(radarHack);
+        modules.add(noHurtCam);
+        modules.add(trapRadar);
+        modules.add(fly);
+        modules.add(noFall);
+        modules.add(safeWalk);
+        modules.add(jesus);
+        modules.add(bridging);
+        modules.add(killEffects);
+        modules.add(killSound);
+        modules.add(targetESP);
+        modules.add(pulseESP);
+        modules.add(pulseHalo);
+        modules.add(chinaHat);
+        modules.add(visualsBundle);
+        modules.add(visualsBundle2);
+        modules.add(combatBundle);
+        modules.add(dancingCat);
+        modules.add(handOutline);
+        modules.add(handShader);
+        modules.add(optimization);
+        modules.add(minecraftOptimizer);
+        modules.add(tracers);
 
+        // --- Загрузка конфига ---
+        ConfigManager.load();
+
+        // --- Клавиша меню ---
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
+                "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
         ));
 
+        // --- Тик ---
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            for (Module m : modules) { if (m.isEnabled()) m.onTick(); }
+            for (Module m : modules) {
+                if (m.isEnabled()) m.onTick();
+            }
 
             if (noHurtCam != null && noHurtCam.isEnabled() && client.player != null) {
                 client.player.hurtTime = 0;
             }
 
             if (client.player != null) {
-                if (client.player.handSwinging && !prevSwing) HandOutline.onAttack();
+                if (client.player.handSwinging && !prevSwing) {
+                    HandOutline.onAttack();
+                }
                 prevSwing = client.player.handSwinging;
             }
 
             while (menuKey.wasPressed()) {
                 if (client.player != null) client.setScreen(new ClickGUI());
             }
-            if (client.player != null) { if (introTimer < 100) introTimer++; } else { introTimer = 0; }
+
+            if (client.player != null) {
+                if (introTimer < 100) introTimer++;
+            } else {
+                introTimer = 0;
+            }
+
+            // автосохранение раз в 2 секунды
+            ConfigManager.saveThrottled();
         });
 
+        // --- Сохранение при выходе из мира ---
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ConfigManager.save());
+
+        // --- HUD ---
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player == null || mc.options.hudHidden) return;
@@ -122,7 +166,8 @@ public class MainClient implements ClientModInitializer {
                 int width = mc.textRenderer.getWidth(text);
                 int centerX = (mc.getWindow().getScaledWidth() / 2) - (width / 2);
                 int centerY = mc.getWindow().getScaledHeight() / 2;
-                int alpha = 255; if (introTimer > 60) alpha = 255 - (introTimer - 60) * 12;
+                int alpha = 255;
+                if (introTimer > 60) alpha = 255 - (introTimer - 60) * 12;
                 int color = (alpha << 24) | 0xAA00AA;
                 drawContext.drawTextWithShadow(mc.textRenderer, text, centerX + 2, centerY + 2, (alpha << 24) | 0x550055);
                 drawContext.drawTextWithShadow(mc.textRenderer, text, centerX, centerY, color);
@@ -130,6 +175,7 @@ public class MainClient implements ClientModInitializer {
 
             drawContext.fill(5, 5, 125, 18, 0x60000000);
             drawContext.drawTextWithShadow(mc.textRenderer, "§d§lТеневой §fКлиент", 8, 8, 0xFFFFFF);
+
             int y = 25;
             for (Module m : modules) {
                 if (m.isEnabled()) {
@@ -139,7 +185,10 @@ public class MainClient implements ClientModInitializer {
                 }
             }
 
-            if (radarHack.isEnabled()) radarHack.render(drawContext, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+            if (radarHack.isEnabled()) {
+                radarHack.render(drawContext, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+            }
+
             TargetHUD.render(drawContext, mc);
 
             if (trapRadar.isEnabled()) {
@@ -157,16 +206,22 @@ public class MainClient implements ClientModInitializer {
             if (handOutline.isEnabled()) handOutline.renderHud(drawContext, mc);
         });
 
+        // --- Рендер мира ---
         WorldRenderEvents.END.register((context) -> {
-            if (visualsBundle.isEnabled()) {
-                visualsBundle.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
-            }
+            float tick = context.tickCounter().getTickDelta(true);
+
             if (visualsBundle2.isEnabled()) {
-                visualsBundle2.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+                visualsBundle2.render(context.matrixStack(), context.camera(), tick);
             }
             if (dancingCat.isEnabled()) {
-                dancingCat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+                dancingCat.render(context.matrixStack(), context.camera(), tick);
             }
+            if (tracers.isEnabled()) {
+                tracers.render(context.matrixStack(), context.camera(), tick);
+            }
+            // Старый VisualsBundle не рендерим, чтобы не было дублей с VisualsBundle2.
+            // Если нужен — раскомментируй:
+            // if (visualsBundle.isEnabled()) visualsBundle.render(context.matrixStack(), context.camera(), tick);
         });
     }
 }
