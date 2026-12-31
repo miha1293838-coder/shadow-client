@@ -8,6 +8,7 @@ import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
@@ -26,6 +27,8 @@ public class VisualsBundle2 extends Module {
     public boolean healthBar = true;
     public boolean targetRing = true;
     public boolean outlineESP = true;
+    public boolean mobESP = true;
+    public boolean mobChinaHat = true;
     public boolean rainbow = true;
     public boolean heldGlow = true;
     public boolean trail = true;
@@ -64,6 +67,10 @@ public class VisualsBundle2 extends Module {
         return true;
     }
 
+    private boolean isMob(Entity e) {
+        return e instanceof MobEntity && e != mc.player && e.isAlive();
+    }
+
     public void render(MatrixStack matrices, Camera camera, float tickDelta) {
         if (!isEnabled() || mc.world == null || mc.player == null) return;
 
@@ -83,7 +90,7 @@ public class VisualsBundle2 extends Module {
         float pulse = (float) (Math.sin(now / (300.0 / Math.max(0.1f, pulseSpeed))) * 0.5 + 0.5);
         int fillAlpha = 55 + (int) (pulse * 45);
 
-        // QUADS
+        // === QUADS (кубы + healthbar) ===
         BufferBuilder quads = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
@@ -92,6 +99,16 @@ public class VisualsBundle2 extends Module {
                     if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
                     if (!visible(cam, camDir, e)) continue;
                     box(quads, mat, e.getBoundingBox(), cam, 0f, fillAlpha);
+                }
+            }
+        }
+
+        if (mobESP) {
+            for (Entity e : mc.world.getEntities()) {
+                if (isMob(e)) {
+                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+                    if (!visible(cam, camDir, e)) continue;
+                    box(quads, mat, e.getBoundingBox(), cam, 0.4f, fillAlpha);
                 }
             }
         }
@@ -118,7 +135,7 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer qb = quads.endNullable();
         if (qb != null) BufferRenderer.drawWithGlobalProgram(qb);
 
-        // TRIANGLES
+        // === TRIANGLES (конусы + кольца) ===
         BufferBuilder tris = tess.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
@@ -128,6 +145,17 @@ public class VisualsBundle2 extends Module {
                     if (!visible(cam, camDir, e)) continue;
                     Vec3d lp = lerpPos(e, tickDelta);
                     cone(tris, mat, lp.x - cam.x, lp.y - cam.y + e.getHeight() + 0.05, lp.z - cam.z, 0.5f, 0.3f);
+                }
+            }
+        }
+
+        if (mobChinaHat) {
+            for (Entity e : mc.world.getEntities()) {
+                if (isMob(e)) {
+                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+                    if (!visible(cam, camDir, e)) continue;
+                    Vec3d lp = lerpPos(e, tickDelta);
+                    cone(tris, mat, lp.x - cam.x, lp.y - cam.y + e.getHeight() + 0.05, lp.z - cam.z, 0.35f, 0.22f);
                 }
             }
         }
@@ -143,7 +171,7 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer tb = tris.endNullable();
         if (tb != null) BufferRenderer.drawWithGlobalProgram(tb);
 
-        // LINES
+        // === LINES (outline) ===
         BufferBuilder lines = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         if (outlineESP) {
@@ -152,6 +180,16 @@ public class VisualsBundle2 extends Module {
                     if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
                     if (!visible(cam, camDir, e)) continue;
                     outline(lines, mat, e.getBoundingBox(), cam, 0f, 220);
+                }
+            }
+        }
+
+        if (mobESP) {
+            for (Entity e : mc.world.getEntities()) {
+                if (isMob(e)) {
+                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+                    if (!visible(cam, camDir, e)) continue;
+                    outline(lines, mat, e.getBoundingBox(), cam, 0.4f, 200);
                 }
             }
         }
