@@ -38,6 +38,7 @@ public class MainClient implements ClientModInitializer {
     public static DancingCat dancingCat;
     public static HandOutline handOutline;
     public static HandShader handShader;
+    public static Optimization optimization;
     public static MinecraftOptimizer minecraftOptimizer;
     public static float hue = 0.75f;
 
@@ -71,7 +72,12 @@ public class MainClient implements ClientModInitializer {
         dancingCat = new DancingCat();
         handOutline = new HandOutline();
         handShader = new HandShader();
+        optimization = new Optimization();
         minecraftOptimizer = new MinecraftOptimizer();
+
+        // HandOutline включаем по умолчанию (модуль стартует выключенным)
+        // В onInitializeClient mc.player == null, поэтому звук кнопки не проиграется
+        if (!handOutline.isEnabled()) handOutline.toggle();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(radarHack);
@@ -83,7 +89,7 @@ public class MainClient implements ClientModInitializer {
         modules.add(visualsBundle); modules.add(visualsBundle2);
         modules.add(combatBundle); modules.add(dancingCat);
         modules.add(handOutline); modules.add(handShader);
-        modules.add(minecraftOptimizer);
+        modules.add(optimization); modules.add(minecraftOptimizer);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
