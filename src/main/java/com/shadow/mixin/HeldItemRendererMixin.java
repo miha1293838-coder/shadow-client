@@ -3,6 +3,7 @@ package com.shadow.mixin;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.shadow.HandShader;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Defines;
 import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.item.HeldItemRenderer;
@@ -19,13 +20,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class HeldItemRendererMixin {
 
     private static final ShaderProgramKey FIRE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR, new Defines());
     private static final ShaderProgramKey WATER_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR, new Defines());
     private static final ShaderProgramKey RAINBOW_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR, new Defines());
     private static final ShaderProgramKey PULSE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR, new Defines());
 
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void shadow$beforeRenderItem(
