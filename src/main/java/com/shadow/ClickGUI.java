@@ -91,6 +91,7 @@ public class ClickGUI extends Screen {
             addButton("PulseHalo: " + (MainClient.pulseHalo.isEnabled() ? "ON" : "OFF"), col2X, contentY, btnW, btnHeight, () -> { MainClient.pulseHalo.toggle(); this.clearAndInit(); });
             addButton("ChinaHat: " + (MainClient.chinaHat.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), btnW, btnHeight, () -> { MainClient.chinaHat.toggle(); this.clearAndInit(); });
             addButton("DancingCat: " + (MainClient.dancingCat.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> { MainClient.dancingCat.toggle(); this.clearAndInit(); });
+            addButton("Tracers: " + (MainClient.tracers.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 3, btnW, btnHeight, () -> { MainClient.tracers.toggle(); this.clearAndInit(); });
 
         } else if (currentCategory.equals("Visuals2")) {
             addButton("VisualsBundle2: " + (MainClient.visualsBundle2.isEnabled() ? "ON" : "OFF"), col1X, contentY, btnW, btnHeight, () -> { MainClient.visualsBundle2.toggle(); this.clearAndInit(); });
