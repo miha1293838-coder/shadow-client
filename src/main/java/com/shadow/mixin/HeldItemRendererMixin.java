@@ -3,7 +3,8 @@ package com.shadow.mixin;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.shadow.HandShader;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKey;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
@@ -16,23 +17,41 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HeldItemRenderer.class)
 public class HeldItemRendererMixin {
 
+    private static final ShaderProgramKey FIRE_KEY =
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR_TEX);
+    private static final ShaderProgramKey WATER_KEY =
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR_TEX);
+    private static final ShaderProgramKey RAINBOW_KEY =
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR_TEX);
+    private static final ShaderProgramKey PULSE_KEY =
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR_TEX);
+
     @Inject(method = "renderItem", at = @At("HEAD"))
-    private void shadow$beforeRenderItem(net.minecraft.entity.LivingEntity entity, ItemStack stack,
-                                         net.minecraft.client.render.model.json.ModelTransformationMode mode,
-                                         boolean leftHanded, MatrixStack matrices,
-                                         net.minecraft.client.render.VertexConsumerProvider vertexConsumers,
-                                         int light, CallbackInfo ci) {
+    private void shadow$beforeRenderItem(
+            net.minecraft.entity.LivingEntity entity,
+            ItemStack stack,
+            net.minecraft.client.render.model.json.ModelTransformation.Mode mode,
+            boolean leftHanded,
+            MatrixStack matrices,
+            net.minecraft.client.render.VertexConsumerProvider vertexConsumers,
+            int light,
+            CallbackInfo ci
+    ) {
         if (!HandShader.isActive()) return;
+
         MinecraftClient mc = MinecraftClient.getInstance();
         if (entity != mc.player) return;
         if (!mc.options.getPerspective().isFirstPerson()) return;
 
-        Identifier id = HandShader.current();
-        if (id == null) return;
+        ShaderProgramKey key = switch (HandShader.mode) {
+            case 0 -> FIRE_KEY;
+            case 1 -> WATER_KEY;
+            case 2 -> RAINBOW_KEY;
+            case 3 -> PULSE_KEY;
+            default -> null;
+        };
+        if (key == null) return;
 
-        try {
-            ShaderProgram program = mc.getShaderLoader().getOrCreateProgram(id);
-            if (program != null) RenderSystem.setShader(() -> program);
-        } catch (Throwable ignored) {}
+        RenderSystem.setShader(key);
     }
 }
