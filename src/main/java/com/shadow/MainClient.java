@@ -38,6 +38,7 @@ public class MainClient implements ClientModInitializer {
     public static DancingCat dancingCat;
     public static HandOutline handOutline;
     public static HandShader handShader;
+    public static MinecraftOptimizer minecraftOptimizer;
     public static float hue = 0.75f;
 
     private static KeyBinding menuKey;
@@ -70,6 +71,7 @@ public class MainClient implements ClientModInitializer {
         dancingCat = new DancingCat();
         handOutline = new HandOutline();
         handShader = new HandShader();
+        minecraftOptimizer = new MinecraftOptimizer();
 
         modules.add(legitAura); modules.add(autoTotem); modules.add(autoSprint);
         modules.add(autoArmor); modules.add(radarHack);
@@ -81,6 +83,7 @@ public class MainClient implements ClientModInitializer {
         modules.add(visualsBundle); modules.add(visualsBundle2);
         modules.add(combatBundle); modules.add(dancingCat);
         modules.add(handOutline); modules.add(handShader);
+        modules.add(minecraftOptimizer);
 
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.shadow.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.shadow"
@@ -88,11 +91,11 @@ public class MainClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module m : modules) { if (m.isEnabled()) m.onTick(); }
+
             if (noHurtCam != null && noHurtCam.isEnabled() && client.player != null) {
                 client.player.hurtTime = 0;
             }
 
-            // вспышка контура руки при взмахе/ударе
             if (client.player != null) {
                 if (client.player.handSwinging && !prevSwing) HandOutline.onAttack();
                 prevSwing = client.player.handSwinging;
@@ -129,8 +132,10 @@ public class MainClient implements ClientModInitializer {
                     y += 12;
                 }
             }
+
             if (radarHack.isEnabled()) radarHack.render(drawContext, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
             TargetHUD.render(drawContext, mc);
+
             if (trapRadar.isEnabled()) {
                 String trapText = trapRadar.getTrapInfo();
                 if (!trapText.isEmpty()) {
@@ -141,19 +146,21 @@ public class MainClient implements ClientModInitializer {
                     }
                 }
             }
+
             if (visualsBundle2.isEnabled()) visualsBundle2.renderHud(drawContext, mc);
             if (handOutline.isEnabled()) handOutline.renderHud(drawContext, mc);
         });
 
         WorldRenderEvents.END.register((context) -> {
-            // Отдельные визуалы отключены, чтобы не было двойной отрисовки с VisualsBundle2
-            // if (targetESP.isEnabled()) targetESP.render(...);
-            // if (pulseESP.isEnabled()) pulseESP.render(...);
-            // if (pulseHalo.isEnabled()) pulseHalo.render(...);
-            // if (chinaHat.isEnabled()) chinaHat.render(...);
-            if (visualsBundle.isEnabled()) visualsBundle.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
-            if (visualsBundle2.isEnabled()) visualsBundle2.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
-            if (dancingCat.isEnabled()) dancingCat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            if (visualsBundle.isEnabled()) {
+                visualsBundle.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            }
+            if (visualsBundle2.isEnabled()) {
+                visualsBundle2.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            }
+            if (dancingCat.isEnabled()) {
+                dancingCat.render(context.matrixStack(), context.camera(), context.tickCounter().getTickDelta(true));
+            }
         });
     }
 }
