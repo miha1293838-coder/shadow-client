@@ -17,6 +17,9 @@ import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
 import java.awt.Color;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 
 public class VisualsBundle2 extends Module {
     public boolean pulseESP = true;
@@ -35,28 +38,83 @@ public class VisualsBundle2 extends Module {
     public float pulseSpeed = 1.0f;
     public float maxDistance = 40.0f;
 
-    private long lastColorTime = 0;
-    private int cachedColor = 0xFFFFFFFF;
+    private static final int SEGMENTS = 12;
+    private static final float[] COS_TABLE = new float[SEGMENTS + 1];
+    private static final float[] SIN_TABLE = new float[SEGMENTS + 1];
+
+    static {
+        for (int i = 0; i <= SEGMENTS; i++) {
+            double a = i * Math.toRadians(360.0 / SEGMENTS);
+            COS_TABLE[i] = (float) Math.cos(a);
+            SIN_TABLE[i] = (float) Math.sin(a);
+        }
+    }
+
+    private static final Matrix4f identityMatrix = new Matrix4f();
+
+    private long lastColorUpdateMs = 0L;
+    private float cachedR = 1f, cachedG = 1f, cachedB = 1f;
+
+    private final List<JumpCircle> activeJumpCircles = new ArrayList<>(16);
+    private final List<TrailPoint> playerTrail = new ArrayList<>(64);
+    private boolean wasOnGround = true;
 
     public VisualsBundle2() { super("VisualsBundle2", false); }
 
-    private int getColor(float offset) {
-        long now = System.currentTimeMillis();
-        if (now - lastColorTime > 60) {
-            lastColorTime = now;
-            float hue = ((now % 3000L) / 3000f + offset) % 1.0f;
-            if (hue < 0) hue += 1.0f;
-            cachedColor = rainbow ? Color.HSBtoRGB(hue, 1f, 1f) : Color.HSBtoRGB(MainClient.hue, 1f, 1f);
-        }
-        return cachedColor;
+    @Override
+    public void onEnable() {
+        activeJumpCircles.clear();
+        playerTrail.clear();
+        wasOnGround = true;
     }
 
-    private Vec3d lerpPos(Entity e, float tickDelta) {
-        return new Vec3d(
-                MathHelper.lerp(tickDelta, e.prevX, e.getX()),
-                MathHelper.lerp(tickDelta, e.prevY, e.getY()),
-                MathHelper.lerp(tickDelta, e.prevZ, e.getZ())
-        );
+    @Override
+    public void onDisable() {
+        activeJumpCircles.clear();
+        playerTrail.clear();
+    }
+
+    @Override
+    public void onTick() {
+        if (!isEnabled()) return;
+        if (mc.player == null || mc.world == null) return;
+
+        long now = System.currentTimeMillis();
+
+        if (jumpCircles) {
+            boolean onGround = mc.player.isOnGround();
+            if (wasOnGround && !onGround && mc.player.getVelocity().y > 0.05) {
+                if (activeJumpCircles.size() >= 16) activeJumpCircles.remove(0);
+                activeJumpCircles.add(new JumpCircle(mc.player.getX(), mc.player.getY() + 0.02, mc.player.getZ(), now));
+            }
+            wasOnGround = onGround;
+        }
+
+        if (trail) {
+            double px = mc.player.getX();
+            double py = mc.player.getY() + 0.1;
+            double pz = mc.player.getZ();
+            if (playerTrail.isEmpty()) {
+                playerTrail.add(new TrailPoint(px, py, pz, now));
+            } else {
+                TrailPoint last = playerTrail.get(playerTrail.size() - 1);
+                double dx = px - last.x, dy = py - last.y, dz = pz - last.z;
+                if (dx * dx + dy * dy + dz * dz > 0.01) {
+                    if (playerTrail.size() >= 60) playerTrail.remove(0);
+                    playerTrail.add(new TrailPoint(px, py, pz, now));
+                }
+            }
+        }
+    }
+
+    private void updateColorCache(long nowMs) {
+        if (nowMs - lastColorUpdateMs < 60L) return;
+        lastColorUpdateMs = nowMs;
+        float hue = rainbow ? (nowMs % 4000L) / 4000.0f : MainClient.hue;
+        int rgb = Color.HSBtoRGB(hue, 0.75f, 1.0f);
+        cachedR = ((rgb >> 16) & 0xFF) / 255.0f;
+        cachedG = ((rgb >> 8) & 0xFF) / 255.0f;
+        cachedB = (rgb & 0xFF) / 255.0f;
     }
 
     private boolean visible(Vec3d camPos, Vec3d camDir, Entity e) {
@@ -74,6 +132,9 @@ public class VisualsBundle2 extends Module {
     public void render(MatrixStack matrices, Camera camera, float tickDelta) {
         if (!isEnabled() || mc.world == null || mc.player == null) return;
 
+        long now = System.currentTimeMillis();
+        updateColorCache(now);
+
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
@@ -84,225 +145,284 @@ public class VisualsBundle2 extends Module {
         Vec3d cam = camera.getPos();
         Vec3d pPos = mc.player.getPos();
         Vec3d camDir = mc.player.getRotationVec(1.0f);
-        Matrix4f mat = matrices.peek().getPositionMatrix();
+        Matrix4f mat = identityMatrix;
 
-        long now = System.currentTimeMillis();
-        float pulse = (float) (Math.sin(now / (300.0 / Math.max(0.1f, pulseSpeed))) * 0.5 + 0.5);
-        int fillAlpha = 55 + (int) (pulse * 45);
+        float pulse = (float) (0.5 + 0.5 * Math.sin((now / 1000.0) * pulseSpeed * Math.PI * 2.0));
 
-        // === QUADS (кубы + healthbar) ===
         BufferBuilder quads = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder tris = tess.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder lines = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
-        if (pulseESP) {
-            for (Entity e : mc.world.getEntities()) {
-                if (e instanceof PlayerEntity && e != mc.player && e.isAlive()) {
-                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    if (!visible(cam, camDir, e)) continue;
-                    box(quads, mat, e.getBoundingBox(), cam, 0f, fillAlpha);
-                }
-            }
-        }
-
-        if (mobESP) {
-            for (Entity e : mc.world.getEntities()) {
-                if (isMob(e)) {
-                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    if (!visible(cam, camDir, e)) continue;
-                    box(quads, mat, e.getBoundingBox(), cam, 0.4f, fillAlpha);
-                }
-            }
-        }
+        boolean hasQuads = false, hasTris = false, hasLines = false;
 
         Entity target = null;
         if (targetESP && mc.crosshairTarget instanceof EntityHitResult hit) {
             Entity t = hit.getEntity();
-            if (t instanceof LivingEntity && t != mc.player && t.isAlive()) {
-                target = t;
-                box(quads, mat, t.getBoundingBox(), cam, 0.2f, 170);
+            if (t instanceof LivingEntity && t != mc.player && t.isAlive()) target = t;
+        }
+
+        for (Entity e : mc.world.getEntities()) {
+            if (!(e instanceof LivingEntity living)) continue;
+            if (!living.isAlive()) continue;
+            if (e == mc.player) continue;
+
+            boolean isPlayer = e instanceof PlayerEntity;
+            boolean isMobE = e instanceof MobEntity;
+
+            if (isMobE && !mobESP && !mobChinaHat) continue;
+            if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+            if (!visible(cam, camDir, e)) continue;
+
+            double ix = MathHelper.lerp(tickDelta, living.prevX, living.getX());
+            double iy = MathHelper.lerp(tickDelta, living.prevY, living.getY());
+            double iz = MathHelper.lerp(tickDelta, living.prevZ, living.getZ());
+
+            float halfW = living.getWidth() * 0.5f;
+            float height = living.getHeight();
+
+            float minX = (float) (ix - cam.x - halfW);
+            float minY = (float) (iy - cam.y);
+            float minZ = (float) (iz - cam.z - halfW);
+            float maxX = (float) (ix - cam.x + halfW);
+            float maxY = (float) (iy - cam.y + height);
+            float maxZ = (float) (iz - cam.z + halfW);
+
+            boolean isTarget = (living == target);
+            float r = isTarget ? 1.0f : cachedR;
+            float g = isTarget ? 0.2f : cachedG;
+            float b = isTarget ? 0.2f : cachedB;
+
+            if ((isPlayer && pulseESP) || (isMobE && mobESP)) {
+                float alpha = isTarget ? (0.28f + 0.12f * pulse) : (0.16f + 0.10f * pulse);
+                addFilledBox(quads, mat, minX, minY, minZ, maxX, maxY, maxZ, r, g, b, alpha);
+                hasQuads = true;
+            }
+
+            if (outlineESP && (isPlayer || (isMobE && mobESP))) {
+                float alpha = isTarget ? 0.95f : (0.65f + 0.25f * pulse);
+                addOutlineBox(lines, mat, minX, minY, minZ, maxX, maxY, maxZ, r, g, b, alpha);
+                hasLines = true;
+            }
+
+            if ((isPlayer && chinaHat) || (isMobE && mobChinaHat)) {
+                float hatRadius = halfW * 1.45f;
+                float hatHeight = 0.32f;
+                float hatBaseY = maxY + 0.04f;
+                addChinaHat(tris, mat, (float) (ix - cam.x), hatBaseY, (float) (iz - cam.z), hatRadius, hatHeight, r, g, b, 0.45f);
+                addRingLines(lines, mat, (float) (ix - cam.x), hatBaseY, (float) (iz - cam.z), hatRadius, r, g, b, 0.85f);
+                hasTris = true;
+                hasLines = true;
+            }
+
+            if (healthBar && isPlayer) {
+                float maxHp = Math.max(1.0f, living.getMaxHealth());
+                float hpRatio = MathHelper.clamp(living.getHealth() / maxHp, 0.0f, 1.0f);
+                float barY = maxY + (chinaHat ? 0.46f : 0.18f);
+                addHealthBar(quads, mat, (float) (ix - cam.x), barY, (float) (iz - cam.z), halfW * 1.6f, hpRatio);
+                hasQuads = true;
+            }
+
+            if (isTarget && targetRing) {
+                float ringOffset = (float) Math.sin((now / 400.0) * pulseSpeed) * (height * 0.45f) + (height * 0.5f);
+                addRingLines(lines, mat, (float) (ix - cam.x), minY + ringOffset, (float) (iz - cam.z), halfW * 1.35f, 1.0f, 0.25f, 0.25f, 0.95f);
+                hasLines = true;
             }
         }
 
-        if (healthBar) {
-            for (Entity e : mc.world.getEntities()) {
-                if (e instanceof LivingEntity living && e != mc.player && living.isAlive()) {
-                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    if (!visible(cam, camDir, e)) continue;
-                    drawHealthBar(quads, mat, living, lerpPos(living, tickDelta), cam);
-                }
+        // PulseHalo под игроком
+        if (pulseHalo) {
+            float haloRadius = 0.45f + 0.35f * pulse;
+            float haloAlpha = 0.85f - 0.55f * pulse;
+            addRingLines(lines, mat, (float) (pPos.x - cam.x), (float) (pPos.y - cam.y + 0.02), (float) (pPos.z - cam.z), haloRadius, cachedR, cachedG, cachedB, haloAlpha);
+            hasLines = true;
+        }
+
+        // JumpCircles
+        if (jumpCircles && !activeJumpCircles.isEmpty()) {
+            Iterator<JumpCircle> it = activeJumpCircles.iterator();
+            while (it.hasNext()) {
+                JumpCircle jc = it.next();
+                float age = (now - jc.spawnTimeMs) / 900.0f;
+                if (age >= 1.0f) { it.remove(); continue; }
+                float radius = 0.25f + age * 1.15f;
+                float alpha = (1.0f - age) * 0.85f;
+                addRingLines(lines, mat, (float) (jc.x - cam.x), (float) (jc.y - cam.y), (float) (jc.z - cam.z), radius, cachedR, cachedG, cachedB, alpha);
+                hasLines = true;
             }
         }
 
-        BuiltBuffer qb = quads.endNullable();
-        if (qb != null) BufferRenderer.drawWithGlobalProgram(qb);
-
-        // === TRIANGLES (конусы + кольца) ===
-        BufferBuilder tris = tess.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
-
-        if (chinaHat) {
-            for (Entity e : mc.world.getEntities()) {
-                if (e instanceof PlayerEntity && e != mc.player && e.isAlive()) {
-                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    if (!visible(cam, camDir, e)) continue;
-                    Vec3d lp = lerpPos(e, tickDelta);
-                    cone(tris, mat, lp.x - cam.x, lp.y - cam.y + e.getHeight() + 0.05, lp.z - cam.z, 0.5f, 0.3f);
-                }
+        // Trail
+        if (trail && playerTrail.size() > 1) {
+            Iterator<TrailPoint> it = playerTrail.iterator();
+            while (it.hasNext()) {
+                if (now - it.next().timeMs > 1200L) it.remove(); else break;
+            }
+            for (int i = 0; i < playerTrail.size() - 1; i++) {
+                TrailPoint p1 = playerTrail.get(i);
+                TrailPoint p2 = playerTrail.get(i + 1);
+                float alpha = (float) (i + 1) / playerTrail.size() * 0.75f;
+                line(lines, mat, (float) (p1.x - cam.x), (float) (p1.y - cam.y), (float) (p1.z - cam.z),
+                        (float) (p2.x - cam.x), (float) (p2.y - cam.y), (float) (p2.z - cam.z), cachedR, cachedG, cachedB, alpha);
+                hasLines = true;
             }
         }
 
-        if (mobChinaHat) {
-            for (Entity e : mc.world.getEntities()) {
-                if (isMob(e)) {
-                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    if (!visible(cam, camDir, e)) continue;
-                    Vec3d lp = lerpPos(e, tickDelta);
-                    cone(tris, mat, lp.x - cam.x, lp.y - cam.y + e.getHeight() + 0.05, lp.z - cam.z, 0.35f, 0.22f);
-                }
-            }
+        if (hasQuads) {
+            BuiltBuffer b = quads.endNullable();
+            if (b != null) BufferRenderer.drawWithGlobalProgram(b);
         }
-
-        if (pulseHalo) ring(tris, mat, pPos.x - cam.x, pPos.y - cam.y + 0.02, pPos.z - cam.z, 0.45f, 0.65f);
-        if (jumpCircles && !mc.player.isOnGround()) ring(tris, mat, pPos.x - cam.x, pPos.y - cam.y + 0.01, pPos.z - cam.z, 0.5f, 0.85f);
-
-        if (targetRing && target != null) {
-            Vec3d lp = lerpPos(target, tickDelta);
-            ring(tris, mat, lp.x - cam.x, lp.y - cam.y + 0.02, lp.z - cam.z, 0.55f, 0.75f);
+        if (hasTris) {
+            BuiltBuffer b = tris.endNullable();
+            if (b != null) BufferRenderer.drawWithGlobalProgram(b);
         }
-
-        BuiltBuffer tb = tris.endNullable();
-        if (tb != null) BufferRenderer.drawWithGlobalProgram(tb);
-
-        // === LINES (outline) ===
-        BufferBuilder lines = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
-
-        if (outlineESP) {
-            for (Entity e : mc.world.getEntities()) {
-                if (e instanceof PlayerEntity && e != mc.player && e.isAlive()) {
-                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    if (!visible(cam, camDir, e)) continue;
-                    outline(lines, mat, e.getBoundingBox(), cam, 0f, 220);
-                }
-            }
+        if (hasLines) {
+            BuiltBuffer b = lines.endNullable();
+            if (b != null) BufferRenderer.drawWithGlobalProgram(b);
         }
-
-        if (mobESP) {
-            for (Entity e : mc.world.getEntities()) {
-                if (isMob(e)) {
-                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    if (!visible(cam, camDir, e)) continue;
-                    outline(lines, mat, e.getBoundingBox(), cam, 0.4f, 200);
-                }
-            }
-        }
-
-        BuiltBuffer lb = lines.endNullable();
-        if (lb != null) BufferRenderer.drawWithGlobalProgram(lb);
 
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
     }
 
-    private void box(BufferBuilder b, Matrix4f m, Box box, Vec3d c, float phase, int a) {
-        float x1 = (float)(box.minX - c.x), y1 = (float)(box.minY - c.y), z1 = (float)(box.minZ - c.z);
-        float x2 = (float)(box.maxX - c.x), y2 = (float)(box.maxY - c.y), z2 = (float)(box.maxZ - c.z);
-        int col = getColor(phase);
-        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, bl = col & 0xFF;
-
-        v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x2, y1, z1, r, g, bl, a);
-        v(b, m, x2, y1, z2, r, g, bl, a); v(b, m, x1, y1, z2, r, g, bl, a);
-        v(b, m, x1, y2, z1, r, g, bl, a); v(b, m, x1, y2, z2, r, g, bl, a);
-        v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x2, y2, z1, r, g, bl, a);
-        v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x1, y2, z1, r, g, bl, a);
-        v(b, m, x2, y2, z1, r, g, bl, a); v(b, m, x2, y1, z1, r, g, bl, a);
-        v(b, m, x1, y1, z2, r, g, bl, a); v(b, m, x2, y1, z2, r, g, bl, a);
-        v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x1, y2, z2, r, g, bl, a);
-        v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x1, y1, z2, r, g, bl, a);
-        v(b, m, x1, y2, z2, r, g, bl, a); v(b, m, x1, y2, z1, r, g, bl, a);
-        v(b, m, x2, y1, z1, r, g, bl, a); v(b, m, x2, y2, z1, r, g, bl, a);
-        v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x2, y1, z2, r, g, bl, a);
+    private void addFilledBox(BufferBuilder buf, Matrix4f mat,
+                              float minX, float minY, float minZ,
+                              float maxX, float maxY, float maxZ,
+                              float r, float g, float b, float a) {
+        // низ
+        buf.vertex(mat, minX, minY, minZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, minY, minZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, minY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, minX, minY, maxZ).color(r, g, b, a);
+        // верх
+        buf.vertex(mat, minX, maxY, minZ).color(r, g, b, a);
+        buf.vertex(mat, minX, maxY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, maxY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, maxY, minZ).color(r, g, b, a);
+        // север
+        buf.vertex(mat, minX, minY, minZ).color(r, g, b, a);
+        buf.vertex(mat, minX, maxY, minZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, maxY, minZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, minY, minZ).color(r, g, b, a);
+        // юг
+        buf.vertex(mat, minX, minY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, minY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, maxY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, minX, maxY, maxZ).color(r, g, b, a);
+        // запад
+        buf.vertex(mat, minX, minY, minZ).color(r, g, b, a);
+        buf.vertex(mat, minX, minY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, minX, maxY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, minX, maxY, minZ).color(r, g, b, a);
+        // восток
+        buf.vertex(mat, maxX, minY, minZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, maxY, minZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, maxY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, minY, maxZ).color(r, g, b, a);
     }
 
-    private void v(BufferBuilder b, Matrix4f m, float x, float y, float z, int r, int g, int bl, int a) {
-        b.vertex(m, x, y, z).color(r, g, bl, a);
+    private void addOutlineBox(BufferBuilder buf, Matrix4f mat,
+                               float minX, float minY, float minZ,
+                               float maxX, float maxY, float maxZ,
+                               float r, float g, float b, float a) {
+        line(buf, mat, minX, minY, minZ, maxX, minY, minZ, r, g, b, a);
+        line(buf, mat, maxX, minY, minZ, maxX, minY, maxZ, r, g, b, a);
+        line(buf, mat, maxX, minY, maxZ, minX, minY, maxZ, r, g, b, a);
+        line(buf, mat, minX, minY, maxZ, minX, minY, minZ, r, g, b, a);
+
+        line(buf, mat, minX, maxY, minZ, maxX, maxY, minZ, r, g, b, a);
+        line(buf, mat, maxX, maxY, minZ, maxX, maxY, maxZ, r, g, b, a);
+        line(buf, mat, maxX, maxY, maxZ, minX, maxY, maxZ, r, g, b, a);
+        line(buf, mat, minX, maxY, maxZ, minX, maxY, minZ, r, g, b, a);
+
+        line(buf, mat, minX, minY, minZ, minX, maxY, minZ, r, g, b, a);
+        line(buf, mat, maxX, minY, minZ, maxX, maxY, minZ, r, g, b, a);
+        line(buf, mat, maxX, minY, maxZ, maxX, maxY, maxZ, r, g, b, a);
+        line(buf, mat, minX, minY, maxZ, minX, maxY, maxZ, r, g, b, a);
     }
 
-    private void cone(BufferBuilder b, Matrix4f m, double x, double y, double z, float r, float h) {
-        int seg = 12;
-        int col = getColor(0.5f);
-        int cr = (col >> 16) & 0xFF, cg = (col >> 8) & 0xFF, cb = col & 0xFF;
-        for (int i = 0; i < seg; i++) {
-            double a1 = Math.toRadians(i * 360.0 / seg), a2 = Math.toRadians((i + 1) * 360.0 / seg);
-            float x1 = (float)(x + Math.cos(a1) * r), z1 = (float)(z + Math.sin(a1) * r);
-            float x2 = (float)(x + Math.cos(a2) * r), z2 = (float)(z + Math.sin(a2) * r);
-            b.vertex(m, (float)x, (float)(y + h), (float)z).color(cr, cg, cb, 140);
-            b.vertex(m, x1, (float)y, z1).color(cr, cg, cb, 45);
-            b.vertex(m, x2, (float)y, z2).color(cr, cg, cb, 45);
+    private void addChinaHat(BufferBuilder buf, Matrix4f mat,
+                             float cx, float baseY, float cz,
+                             float radius, float height,
+                             float r, float g, float b, float a) {
+        float tipY = baseY + height;
+        float tipAlpha = Math.min(1.0f, a + 0.25f);
+        for (int i = 0; i < SEGMENTS; i++) {
+            float x1 = cx + COS_TABLE[i] * radius;
+            float z1 = cz + SIN_TABLE[i] * radius;
+            float x2 = cx + COS_TABLE[i + 1] * radius;
+            float z2 = cz + SIN_TABLE[i + 1] * radius;
+            buf.vertex(mat, cx, tipY, cz).color(r, g, b, tipAlpha);
+            buf.vertex(mat, x1, baseY, z1).color(r, g, b, a);
+            buf.vertex(mat, x2, baseY, z2).color(r, g, b, a);
         }
     }
 
-    private void ring(BufferBuilder b, Matrix4f m, double x, double y, double z, float in, float out) {
-        int seg = 12;
-        for (int i = 0; i < seg; i++) {
-            double a1 = Math.toRadians(i * 360.0 / seg), a2 = Math.toRadians((i + 1) * 360.0 / seg);
-            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
-            int col = getColor(i / (float) seg);
-            int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, bl = col & 0xFF;
-            b.vertex(m, (float)(x + c1 * in), (float)y, (float)(z + s1 * in)).color(r, g, bl, 0);
-            b.vertex(m, (float)(x + c1 * out), (float)y, (float)(z + s1 * out)).color(r, g, bl, 130);
-            b.vertex(m, (float)(x + c2 * out), (float)y, (float)(z + s2 * out)).color(r, g, bl, 130);
-            b.vertex(m, (float)(x + c1 * in), (float)y, (float)(z + s1 * in)).color(r, g, bl, 0);
-            b.vertex(m, (float)(x + c2 * out), (float)y, (float)(z + s2 * out)).color(r, g, bl, 130);
-            b.vertex(m, (float)(x + c2 * in), (float)y, (float)(z + s2 * in)).color(r, g, bl, 0);
+    private void addRingLines(BufferBuilder buf, Matrix4f mat,
+                              float cx, float y, float cz, float radius,
+                              float r, float g, float b, float a) {
+        for (int i = 0; i < SEGMENTS; i++) {
+            float x1 = cx + COS_TABLE[i] * radius;
+            float z1 = cz + SIN_TABLE[i] * radius;
+            float x2 = cx + COS_TABLE[i + 1] * radius;
+            float z2 = cz + SIN_TABLE[i + 1] * radius;
+            buf.vertex(mat, x1, y, z1).color(r, g, b, a);
+            buf.vertex(mat, x2, y, z2).color(r, g, b, a);
         }
     }
 
-    private void outline(BufferBuilder b, Matrix4f m, Box box, Vec3d c, float phase, int a) {
-        float x1 = (float)(box.minX - c.x), y1 = (float)(box.minY - c.y), z1 = (float)(box.minZ - c.z);
-        float x2 = (float)(box.maxX - c.x), y2 = (float)(box.maxY - c.y), z2 = (float)(box.maxZ - c.z);
-        int col = getColor(phase);
-        int r = (col >> 16) & 0xFF, g = (col >> 8) & 0xFF, bl = col & 0xFF;
-        line(b, m, x1, y1, z1, x2, y1, z1, r, g, bl, a);
-        line(b, m, x2, y1, z1, x2, y1, z2, r, g, bl, a);
-        line(b, m, x2, y1, z2, x1, y1, z2, r, g, bl, a);
-        line(b, m, x1, y1, z2, x1, y1, z1, r, g, bl, a);
-        line(b, m, x1, y2, z1, x2, y2, z1, r, g, bl, a);
-        line(b, m, x2, y2, z1, x2, y2, z2, r, g, bl, a);
-        line(b, m, x2, y2, z2, x1, y2, z2, r, g, bl, a);
-        line(b, m, x1, y2, z2, x1, y2, z1, r, g, bl, a);
-        line(b, m, x1, y1, z1, x1, y2, z1, r, g, bl, a);
-        line(b, m, x2, y1, z1, x2, y2, z1, r, g, bl, a);
-        line(b, m, x2, y1, z2, x2, y2, z2, r, g, bl, a);
-        line(b, m, x1, y1, z2, x1, y2, z2, r, g, bl, a);
+    private void addHealthBar(BufferBuilder buf, Matrix4f mat,
+                              float cx, float baseY, float cz,
+                              float width, float hpRatio) {
+        float len = (float) Math.sqrt(cx * cx + cz * cz);
+        float rightX = (len > 0.001f) ? (-cz / len) : 1.0f;
+        float rightZ = (len > 0.001f) ? (cx / len) : 0.0f;
+        float halfW = width * 0.5f;
+        float barHeight = 0.07f;
+        float xLeft = cx - rightX * halfW;
+        float zLeft = cz - rightZ * halfW;
+        float xRight = cx + rightX * halfW;
+        float zRight = cz + rightZ * halfW;
+
+        buf.vertex(mat, xLeft, baseY, zLeft).color(0.05f, 0.05f, 0.05f, 0.65f);
+        buf.vertex(mat, xRight, baseY, zRight).color(0.05f, 0.05f, 0.05f, 0.65f);
+        buf.vertex(mat, xRight, baseY + barHeight, zRight).color(0.05f, 0.05f, 0.05f, 0.65f);
+        buf.vertex(mat, xLeft, baseY + barHeight, zLeft).color(0.05f, 0.05f, 0.05f, 0.65f);
+
+        float fillW = width * hpRatio;
+        float xFill = xLeft + rightX * fillW;
+        float zFill = zLeft + rightZ * fillW;
+        float hr = 1.0f - hpRatio;
+        float hg = hpRatio;
+        float hb = 0.1f;
+        buf.vertex(mat, xLeft, baseY + 0.005f, zLeft).color(hr, hg, hb, 0.9f);
+        buf.vertex(mat, xFill, baseY + 0.005f, zFill).color(hr, hg, hb, 0.9f);
+        buf.vertex(mat, xFill, baseY + barHeight - 0.005f, zFill).color(hr, hg, hb, 0.9f);
+        buf.vertex(mat, xLeft, baseY + barHeight - 0.005f, zLeft).color(hr, hg, hb, 0.9f);
     }
 
-    private void line(BufferBuilder b, Matrix4f m, float x1, float y1, float z1, float x2, float y2, float z2, int r, int g, int bl, int a) {
-        b.vertex(m, x1, y1, z1).color(r, g, bl, a);
-        b.vertex(m, x2, y2, z2).color(r, g, bl, a);
+    private void line(BufferBuilder buf, Matrix4f mat,
+                      float x1, float y1, float z1,
+                      float x2, float y2, float z2,
+                      float r, float g, float b, float a) {
+        buf.vertex(mat, x1, y1, z1).color(r, g, b, a);
+        buf.vertex(mat, x2, y2, z2).color(r, g, b, a);
     }
 
-    private void drawHealthBar(BufferBuilder b, Matrix4f m, LivingEntity e, Vec3d lp, Vec3d cam) {
-        float ratio = Math.max(0f, Math.min(1f, e.getHealth() / e.getMaxHealth()));
-        double y = lp.y + e.getHeight() + 0.55;
-        Vec3d toCam = new Vec3d(cam.x - lp.x, 0, cam.z - lp.z);
-        if (toCam.lengthSquared() < 1e-4) return;
-        toCam = toCam.normalize();
-        Vec3d right = new Vec3d(-toCam.z, 0, toCam.x);
-        float halfW = 0.42f, h = 0.07f;
-        Vec3d left = new Vec3d(lp.x, 0, lp.z).add(right.multiply(-halfW));
-        float by = (float)(y - cam.y);
-        putQuad(b, m, left, right, 2 * halfW, h, by, cam, 0, 0, 0, 150);
-        int r, g;
-        if (ratio > 0.5f) { r = (int)((1f - ratio) * 2 * 255); g = 255; }
-        else { r = 255; g = (int)(ratio * 2 * 255); }
-        putQuad(b, m, left, right, 2 * halfW * ratio, h, by, cam, r, g, 0, 220);
+    private static final class JumpCircle {
+        final double x, y, z;
+        final long spawnTimeMs;
+        JumpCircle(double x, double y, double z, long spawnTimeMs) {
+            this.x = x; this.y = y; this.z = z; this.spawnTimeMs = spawnTimeMs;
+        }
     }
 
-    private void putQuad(BufferBuilder b, Matrix4f m, Vec3d left, Vec3d right, float w, float h, float y, Vec3d cam, int r, int g, int bl, int a) {
-        float x1 = (float)(left.x - cam.x), z1 = (float)(left.z - cam.z);
-        float x2 = (float)(left.x + right.x * w - cam.x), z2 = (float)(left.z + right.z * w - cam.z);
-        v(b, m, x1, y - h / 2, z1, r, g, bl, a); v(b, m, x2, y - h / 2, z2, r, g, bl, a);
-        v(b, m, x2, y + h / 2, z2, r, g, bl, a); v(b, m, x1, y + h / 2, z1, r, g, bl, a);
+    private static final class TrailPoint {
+        final double x, y, z;
+        final long timeMs;
+        TrailPoint(double x, double y, double z, long timeMs) {
+            this.x = x; this.y = y; this.z = z; this.timeMs = timeMs;
+        }
     }
 
     public void renderHud(DrawContext context, MinecraftClient mc) { }
