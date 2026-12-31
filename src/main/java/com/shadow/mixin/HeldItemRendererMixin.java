@@ -8,6 +8,7 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ModelTransformationMode;
 import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,19 +19,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class HeldItemRendererMixin {
 
     private static final ShaderProgramKey FIRE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR_TEX);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR_TEXTURE);
     private static final ShaderProgramKey WATER_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR_TEX);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR_TEXTURE);
     private static final ShaderProgramKey RAINBOW_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR_TEX);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR_TEXTURE);
     private static final ShaderProgramKey PULSE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR_TEX);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR_TEXTURE);
 
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void shadow$beforeRenderItem(
             net.minecraft.entity.LivingEntity entity,
             ItemStack stack,
-            net.minecraft.client.render.model.json.ModelTransformation.Mode mode,
+            ModelTransformationMode mode,
             boolean leftHanded,
             MatrixStack matrices,
             net.minecraft.client.render.VertexConsumerProvider vertexConsumers,
