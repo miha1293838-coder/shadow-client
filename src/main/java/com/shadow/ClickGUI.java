@@ -122,6 +122,10 @@ public class ClickGUI extends Screen {
             addButton("AutoSprint: " + (MainClient.autoSprint.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap), btnW, btnHeight, () -> { MainClient.autoSprint.toggle(); this.clearAndInit(); });
             addButton("AutoArmor: " + (MainClient.autoArmor.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> { MainClient.autoArmor.toggle(); this.clearAndInit(); });
             addButton("MinecraftOpt: " + (MainClient.minecraftOptimizer.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, btnW, btnHeight, () -> { MainClient.minecraftOptimizer.toggle(); this.clearAndInit(); });
+            addButton("LoadingScreen: " + (LoadingScreen.enabled ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 4, btnW, btnHeight, () -> {
+                LoadingScreen.enabled = !LoadingScreen.enabled;
+                this.clearAndInit();
+            });
 
             addButton("KillEffects: " + (MainClient.killEffects.isEnabled() ? "ON" : "OFF"), col2X, contentY, btnW, btnHeight, () -> { MainClient.killEffects.toggle(); this.clearAndInit(); });
             addButton("KillSound: " + (MainClient.killSound.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), btnW, btnHeight, () -> { MainClient.killSound.toggle(); this.clearAndInit(); });
