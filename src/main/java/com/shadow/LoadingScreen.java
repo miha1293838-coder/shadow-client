@@ -8,6 +8,8 @@ import java.awt.Color;
 import java.util.Random;
 
 public class LoadingScreen extends Screen {
+    public static boolean enabled = true;
+
     private long startTime;
     private boolean done;
     private final Random rnd = new Random();
@@ -35,6 +37,11 @@ public class LoadingScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        if (!enabled) {
+            if (this.client != null) this.client.setScreen(null);
+            return;
+        }
+
         int w = this.width;
         int h = this.height;
         long now = System.currentTimeMillis();
@@ -108,7 +115,6 @@ public class LoadingScreen extends Screen {
         int sw = this.textRenderer.getWidth(sub);
         ctx.drawTextWithShadow(this.textRenderer, sub, (w - sw) / 2, barY + barH + 22, 0xAAAAAA);
 
-        // Закрытие
         if (progress >= 1f && !done) {
             done = true;
             this.client.setScreen(null);
