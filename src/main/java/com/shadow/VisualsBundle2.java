@@ -30,15 +30,22 @@ public class VisualsBundle2 extends Module {
     public boolean heldGlow = true;
     public boolean trail = true;
     public float pulseSpeed = 1.0f;
-    public float maxDistance = 50.0f;
+    public float maxDistance = 40.0f;
+
+    private long lastColorTime = 0;
+    private int cachedColor = 0xFFFFFFFF;
 
     public VisualsBundle2() { super("VisualsBundle2", false); }
 
     private int getColor(float offset) {
-        if (!rainbow) return Color.HSBtoRGB(MainClient.hue, 1f, 1f);
-        float hue = ((System.currentTimeMillis() % 3000L) / 3000f + offset) % 1.0f;
-        if (hue < 0) hue += 1.0f;
-        return Color.HSBtoRGB(hue, 1f, 1f);
+        long now = System.currentTimeMillis();
+        if (now - lastColorTime > 60) {
+            lastColorTime = now;
+            float hue = ((now % 3000L) / 3000f + offset) % 1.0f;
+            if (hue < 0) hue += 1.0f;
+            cachedColor = rainbow ? Color.HSBtoRGB(hue, 1f, 1f) : Color.HSBtoRGB(MainClient.hue, 1f, 1f);
+        }
+        return cachedColor;
     }
 
     private Vec3d lerpPos(Entity e, float tickDelta) {
@@ -47,6 +54,14 @@ public class VisualsBundle2 extends Module {
                 MathHelper.lerp(tickDelta, e.prevY, e.getY()),
                 MathHelper.lerp(tickDelta, e.prevZ, e.getZ())
         );
+    }
+
+    private boolean visible(Vec3d camPos, Vec3d camDir, Entity e) {
+        if (Optimization.cullOffscreen) {
+            Vec3d to = e.getPos().add(0, e.getHeight() * 0.5, 0).subtract(camPos);
+            if (to.lengthSquared() > 1e-4 && to.normalize().dotProduct(camDir) < 0.0) return false;
+        }
+        return true;
     }
 
     public void render(MatrixStack matrices, Camera camera, float tickDelta) {
@@ -61,21 +76,22 @@ public class VisualsBundle2 extends Module {
         Tessellator tess = Tessellator.getInstance();
         Vec3d cam = camera.getPos();
         Vec3d pPos = mc.player.getPos();
+        Vec3d camDir = mc.player.getRotationVec(1.0f);
         Matrix4f mat = matrices.peek().getPositionMatrix();
 
         long now = System.currentTimeMillis();
-        float speed = Math.max(0.1f, pulseSpeed);
-        float pulse = (float) (Math.sin(now / (300.0 / speed)) * 0.5 + 0.5);
+        float pulse = (float) (Math.sin(now / (300.0 / Math.max(0.1f, pulseSpeed))) * 0.5 + 0.5);
         int fillAlpha = 55 + (int) (pulse * 45);
 
-        // QUADS: кубы + healthbar
+        // QUADS
         BufferBuilder quads = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         if (pulseESP) {
             for (Entity e : mc.world.getEntities()) {
                 if (e instanceof PlayerEntity && e != mc.player && e.isAlive()) {
-                    if (e.getPos().squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    box(quads, mat, interpolatedBox(e, tickDelta), cam, 0f, fillAlpha);
+                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+                    if (!visible(cam, camDir, e)) continue;
+                    box(quads, mat, e.getBoundingBox(), cam, 0f, fillAlpha);
                 }
             }
         }
@@ -85,14 +101,15 @@ public class VisualsBundle2 extends Module {
             Entity t = hit.getEntity();
             if (t instanceof LivingEntity && t != mc.player && t.isAlive()) {
                 target = t;
-                box(quads, mat, interpolatedBox(t, tickDelta), cam, 0.2f, 170);
+                box(quads, mat, t.getBoundingBox(), cam, 0.2f, 170);
             }
         }
 
         if (healthBar) {
             for (Entity e : mc.world.getEntities()) {
                 if (e instanceof LivingEntity living && e != mc.player && living.isAlive()) {
-                    if (e.getPos().squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+                    if (!visible(cam, camDir, e)) continue;
                     drawHealthBar(quads, mat, living, lerpPos(living, tickDelta), cam);
                 }
             }
@@ -101,13 +118,14 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer qb = quads.endNullable();
         if (qb != null) BufferRenderer.drawWithGlobalProgram(qb);
 
-        // TRIANGLES: кольца + конус
+        // TRIANGLES
         BufferBuilder tris = tess.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         if (chinaHat) {
             for (Entity e : mc.world.getEntities()) {
                 if (e instanceof PlayerEntity && e != mc.player && e.isAlive()) {
-                    if (e.getPos().squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+                    if (!visible(cam, camDir, e)) continue;
                     Vec3d lp = lerpPos(e, tickDelta);
                     cone(tris, mat, lp.x - cam.x, lp.y - cam.y + e.getHeight() + 0.05, lp.z - cam.z, 0.5f, 0.3f);
                 }
@@ -125,14 +143,15 @@ public class VisualsBundle2 extends Module {
         BuiltBuffer tb = tris.endNullable();
         if (tb != null) BufferRenderer.drawWithGlobalProgram(tb);
 
-        // LINES: обводка
+        // LINES
         BufferBuilder lines = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         if (outlineESP) {
             for (Entity e : mc.world.getEntities()) {
                 if (e instanceof PlayerEntity && e != mc.player && e.isAlive()) {
-                    if (e.getPos().squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
-                    outline(lines, mat, interpolatedBox(e, tickDelta), cam, 0f, 220);
+                    if (e.squaredDistanceTo(pPos) > maxDistance * maxDistance) continue;
+                    if (!visible(cam, camDir, e)) continue;
+                    outline(lines, mat, e.getBoundingBox(), cam, 0f, 220);
                 }
             }
         }
@@ -145,11 +164,6 @@ public class VisualsBundle2 extends Module {
         RenderSystem.disableBlend();
     }
 
-    private Box interpolatedBox(Entity e, float tickDelta) {
-        Vec3d lp = lerpPos(e, tickDelta);
-        return e.getBoundingBox().offset(lp.x - e.getX(), lp.y - e.getY(), lp.z - e.getZ());
-    }
-
     private void box(BufferBuilder b, Matrix4f m, Box box, Vec3d c, float phase, int a) {
         float x1 = (float)(box.minX - c.x), y1 = (float)(box.minY - c.y), z1 = (float)(box.minZ - c.z);
         float x2 = (float)(box.maxX - c.x), y2 = (float)(box.maxY - c.y), z2 = (float)(box.maxZ - c.z);
@@ -158,19 +172,14 @@ public class VisualsBundle2 extends Module {
 
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x2, y1, z1, r, g, bl, a);
         v(b, m, x2, y1, z2, r, g, bl, a); v(b, m, x1, y1, z2, r, g, bl, a);
-
         v(b, m, x1, y2, z1, r, g, bl, a); v(b, m, x1, y2, z2, r, g, bl, a);
         v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x2, y2, z1, r, g, bl, a);
-
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x1, y2, z1, r, g, bl, a);
         v(b, m, x2, y2, z1, r, g, bl, a); v(b, m, x2, y1, z1, r, g, bl, a);
-
         v(b, m, x1, y1, z2, r, g, bl, a); v(b, m, x2, y1, z2, r, g, bl, a);
         v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x1, y2, z2, r, g, bl, a);
-
         v(b, m, x1, y1, z1, r, g, bl, a); v(b, m, x1, y1, z2, r, g, bl, a);
         v(b, m, x1, y2, z2, r, g, bl, a); v(b, m, x1, y2, z1, r, g, bl, a);
-
         v(b, m, x2, y1, z1, r, g, bl, a); v(b, m, x2, y2, z1, r, g, bl, a);
         v(b, m, x2, y2, z2, r, g, bl, a); v(b, m, x2, y1, z2, r, g, bl, a);
     }
@@ -180,7 +189,7 @@ public class VisualsBundle2 extends Module {
     }
 
     private void cone(BufferBuilder b, Matrix4f m, double x, double y, double z, float r, float h) {
-        int seg = 24;
+        int seg = 12;
         int col = getColor(0.5f);
         int cr = (col >> 16) & 0xFF, cg = (col >> 8) & 0xFF, cb = col & 0xFF;
         for (int i = 0; i < seg; i++) {
@@ -194,7 +203,7 @@ public class VisualsBundle2 extends Module {
     }
 
     private void ring(BufferBuilder b, Matrix4f m, double x, double y, double z, float in, float out) {
-        int seg = 24;
+        int seg = 12;
         for (int i = 0; i < seg; i++) {
             double a1 = Math.toRadians(i * 360.0 / seg), a2 = Math.toRadians((i + 1) * 360.0 / seg);
             float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
