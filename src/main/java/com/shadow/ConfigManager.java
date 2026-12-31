@@ -23,7 +23,6 @@ public class ConfigManager {
             JsonObject obj = GSON.fromJson(new FileReader(f), JsonObject.class);
             if (obj == null) return;
 
-            // VisualsBundle2
             var vb = MainClient.visualsBundle2;
             if (vb != null && obj.has("visualsBundle2")) {
                 JsonObject v = obj.getAsJsonObject("visualsBundle2");
@@ -44,7 +43,6 @@ public class ConfigManager {
                 vb.maxDistance = getFloat(v, "maxDistance", vb.maxDistance);
             }
 
-            // CombatBundle
             var cb = MainClient.combatBundle;
             if (cb != null && obj.has("combatBundle")) {
                 JsonObject c = obj.getAsJsonObject("combatBundle");
@@ -61,16 +59,14 @@ public class ConfigManager {
                 cb.clickDelayTicks = getInt(c, "clickDelayTicks", cb.clickDelayTicks);
             }
 
-            // LegitAura
             var la = MainClient.legitAura;
             if (la != null && obj.has("legitAura")) {
                 JsonObject l = obj.getAsJsonObject("legitAura");
-                la.RANGE = getFloat(l, "RANGE", la.RANGE);
+                la.RANGE = getFloat(l, "RANGE", (float) la.RANGE);
                 la.MIN_DELAY = getInt(l, "MIN_DELAY", la.MIN_DELAY);
                 la.MAX_DELAY = getInt(l, "MAX_DELAY", la.MAX_DELAY);
             }
 
-            // Tracers
             var tr = MainClient.tracers;
             if (tr != null && obj.has("tracers")) {
                 JsonObject t = obj.getAsJsonObject("tracers");
@@ -79,14 +75,12 @@ public class ConfigManager {
                 tr.maxDistance = getFloat(t, "maxDistance", tr.maxDistance);
             }
 
-            // HandShader
             if (obj.has("handShader")) {
                 JsonObject h = obj.getAsJsonObject("handShader");
                 HandShader.mode = getInt(h, "mode", HandShader.mode);
                 HandShader.intensity = getFloat(h, "intensity", HandShader.intensity);
             }
 
-            // Hue
             MainClient.hue = getFloat(obj, "hue", MainClient.hue);
 
         } catch (Exception e) {
@@ -181,9 +175,11 @@ public class ConfigManager {
     private static boolean getBool(JsonObject o, String k, boolean def) {
         return o.has(k) ? o.get(k).getAsBoolean() : def;
     }
+
     private static int getInt(JsonObject o, String k, int def) {
         return o.has(k) ? o.get(k).getAsInt() : def;
     }
+
     private static float getFloat(JsonObject o, String k, float def) {
         return o.has(k) ? o.get(k).getAsFloat() : def;
     }
