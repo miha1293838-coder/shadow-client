@@ -120,6 +120,19 @@ public class ClickGUI extends Screen {
             addButton("AutoArmor: " + (MainClient.autoArmor.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> { MainClient.autoArmor.toggle(); this.clearAndInit(); });
             addButton("KillEffects: " + (MainClient.killEffects.isEnabled() ? "ON" : "OFF"), col2X, contentY, btnW, btnHeight, () -> { MainClient.killEffects.toggle(); this.clearAndInit(); });
             addButton("KillSound: " + (MainClient.killSound.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), btnW, btnHeight, () -> { MainClient.killSound.toggle(); this.clearAndInit(); });
+            addButton("MinecraftOpt: " + (MainClient.minecraftOptimizer.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> {
+                MainClient.minecraftOptimizer.toggle(); this.clearAndInit();
+            });
+
+            this.addDrawableChild(new Slider(col3X, contentY, (int) (180 * ui), btnHeight, "Лимит ОЗУ (МБ)", 800f, 2048f, MainClient.minecraftOptimizer.memLimitMb, v -> {
+                MainClient.minecraftOptimizer.memLimitMb = (int)(float) v;
+            }));
+            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap), (int) (180 * ui), btnHeight, "Чанки", 2f, 12f, MainClient.minecraftOptimizer.renderDistance, v -> {
+                MainClient.minecraftOptimizer.renderDistance = (int)(float) v;
+            }));
+            this.addDrawableChild(new Slider(col3X, contentY + (btnHeight + gap) * 2, (int) (180 * ui), btnHeight, "Лимит FPS", 30f, 120f, MainClient.minecraftOptimizer.maxFps, v -> {
+                MainClient.minecraftOptimizer.maxFps = (int)(float) v;
+            }));
 
         } else if (currentCategory.equals("Movement")) {
             addButton("§cFly [BAN]§r: " + (MainClient.fly.isEnabled() ? "ON" : "OFF"), col1X, contentY, btnW, btnHeight, () -> { MainClient.fly.toggle(); this.clearAndInit(); });
@@ -147,7 +160,7 @@ public class ClickGUI extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
+        context.fill(0, 0, this.width, this.height, 0x80000000);
 
         int panelWidth = Math.min(680, this.width - 40);
         int panelHeight = Math.min(420, this.height - 40);
@@ -161,10 +174,8 @@ public class ClickGUI extends Screen {
         int b = (int) (Math.sin((hue + 0.66f) * Math.PI * 2) * 127 + 128);
         int border = 0xFF000000 | (r << 16) | (g << 8) | b;
 
-        // тень + 2 слоя стекла (оптимизировано)
         context.fill(startX + 6, startY + 6, startX + panelWidth + 6, startY + panelHeight + 6, 0x55000000);
-        context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0xC0101018);
-        context.fill(startX + 2, startY + 2, startX + panelWidth - 2, startY + panelHeight - 2, 0x80161A22);
+        context.fill(startX, startY, startX + panelWidth, startY + panelHeight, 0xD0101018);
         context.fill(startX + 12, startY + 3, startX + panelWidth - 12, startY + 7, 0x40FFFFFF);
         context.drawBorder(startX, startY, panelWidth, panelHeight, border);
 
