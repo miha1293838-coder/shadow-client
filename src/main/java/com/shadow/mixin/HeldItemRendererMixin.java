@@ -20,19 +20,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Map;
 import java.util.Set;
 
-@Mixin(HeldItemRenderer.class)
+@Mixin(value = HeldItemRenderer.class, priority = 2000)
 public class HeldItemRendererMixin {
 
     private static final Defines EMPTY_DEFINES = new Defines(Map.of(), Set.of());
 
     private static final ShaderProgramKey FIRE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR, EMPTY_DEFINES);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_fire"), VertexFormats.POSITION_COLOR_TEXTURE, EMPTY_DEFINES);
     private static final ShaderProgramKey WATER_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR, EMPTY_DEFINES);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_water"), VertexFormats.POSITION_COLOR_TEXTURE, EMPTY_DEFINES);
     private static final ShaderProgramKey RAINBOW_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR, EMPTY_DEFINES);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_rainbow"), VertexFormats.POSITION_COLOR_TEXTURE, EMPTY_DEFINES);
     private static final ShaderProgramKey PULSE_KEY =
-            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR, EMPTY_DEFINES);
+            new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR_TEXTURE, EMPTY_DEFINES);
 
     private static ShaderProgramKey currentKey() {
         if (!HandShader.isActive()) return null;
@@ -43,6 +43,15 @@ public class HeldItemRendererMixin {
             case 3 -> PULSE_KEY;
             default -> null;
         };
+    }
+
+    private static void applyShader() {
+        ShaderProgramKey key = currentKey();
+        if (key == null) return;
+        RenderSystem.setShader(key);
+        try {
+            RenderSystem.setShaderUniform("GlowTime", (System.currentTimeMillis() % 100000L) / 1000f);
+        } catch (Throwable ignored) {}
     }
 
     @Inject(method = "renderItem", at = @At("HEAD"))
@@ -59,9 +68,7 @@ public class HeldItemRendererMixin {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (entity != mc.player) return;
         if (!mc.options.getPerspective().isFirstPerson()) return;
-
-        ShaderProgramKey key = currentKey();
-        if (key != null) RenderSystem.setShader(key);
+        applyShader();
     }
 
     @Inject(method = "renderArmHoldingItem", at = @At("HEAD"))
@@ -75,8 +82,6 @@ public class HeldItemRendererMixin {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null) return;
         if (!mc.options.getPerspective().isFirstPerson()) return;
-
-        ShaderProgramKey key = currentKey();
-        if (key != null) RenderSystem.setShader(key);
+        applyShader();
     }
 }
