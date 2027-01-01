@@ -10,5 +10,5 @@ vec3 hsv2rgb(vec3 c) {
 void main() {
     float hue = fract(GlowTime * 0.15);
     vec3 glow = hsv2rgb(vec3(hue, 1.0, 1.0));
-    fragColor = vec4(glow * vertexColor.rgb, vertexColor.a);
+    fragColor = vec4(glow * vertexColor.rgb, 1.0);
 }
