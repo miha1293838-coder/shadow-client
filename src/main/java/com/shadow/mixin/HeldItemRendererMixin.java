@@ -33,6 +33,17 @@ public class HeldItemRendererMixin {
     private static final ShaderProgramKey PULSE_KEY =
             new ShaderProgramKey(Identifier.of("shadowclient", "hand_pulse"), VertexFormats.POSITION_COLOR, EMPTY_DEFINES);
 
+    private static ShaderProgramKey currentKey() {
+        if (!HandShader.isActive()) return null;
+        return switch (HandShader.mode) {
+            case 0 -> FIRE_KEY;
+            case 1 -> WATER_KEY;
+            case 2 -> RAINBOW_KEY;
+            case 3 -> PULSE_KEY;
+            default -> null;
+        };
+    }
+
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void shadow$beforeRenderItem(
             net.minecraft.entity.LivingEntity entity,
@@ -44,21 +55,26 @@ public class HeldItemRendererMixin {
             int light,
             CallbackInfo ci
     ) {
-        if (!HandShader.isActive()) return;
-
         MinecraftClient mc = MinecraftClient.getInstance();
         if (entity != mc.player) return;
         if (!mc.options.getPerspective().isFirstPerson()) return;
 
-        ShaderProgramKey key = switch (HandShader.mode) {
-            case 0 -> FIRE_KEY;
-            case 1 -> WATER_KEY;
-            case 2 -> RAINBOW_KEY;
-            case 3 -> PULSE_KEY;
-            default -> null;
-        };
-        if (key == null) return;
+        ShaderProgramKey key = currentKey();
+        if (key != null) RenderSystem.setShader(key);
+    }
 
-        RenderSystem.setShader(key);
+    @Inject(method = "renderArmHoldingItem", at = @At("HEAD"))
+    private void shadow$beforeArm(MatrixStack matrices,
+                                  net.minecraft.client.render.VertexConsumerProvider vertexConsumers,
+                                  int light,
+                                  float equipProgress,
+                                  float swingProgress,
+                                  CallbackInfo ci) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return;
+        if (!mc.options.getPerspective().isFirstPerson()) return;
+
+        ShaderProgramKey key = currentKey();
+        if (key != null) RenderSystem.setShader(key);
     }
 }
