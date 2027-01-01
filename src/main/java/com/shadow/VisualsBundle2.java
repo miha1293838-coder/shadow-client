@@ -13,6 +13,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
@@ -49,8 +50,6 @@ public class VisualsBundle2 extends Module {
             SIN_TABLE[i] = (float) Math.sin(a);
         }
     }
-
-    private static final Matrix4f identityMatrix = new Matrix4f();
 
     private long lastColorUpdateMs = 0L;
     private float cachedR = 1f, cachedG = 1f, cachedB = 1f;
@@ -145,7 +144,11 @@ public class VisualsBundle2 extends Module {
         Vec3d cam = camera.getPos();
         Vec3d pPos = mc.player.getPos();
         Vec3d camDir = mc.player.getRotationVec(1.0f);
-        Matrix4f mat = identityMatrix;
+
+        matrices.push();
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
+        Matrix4f mat = matrices.peek().getPositionMatrix();
 
         float pulse = (float) (0.5 + 0.5 * Math.sin((now / 1000.0) * pulseSpeed * Math.PI * 2.0));
 
@@ -193,14 +196,16 @@ public class VisualsBundle2 extends Module {
             float b = isTarget ? 0.2f : cachedB;
 
             if ((isPlayer && pulseESP) || (isMobE && mobESP)) {
-                float alpha = isTarget ? (0.28f + 0.12f * pulse) : (0.16f + 0.10f * pulse);
-                addFilledBox(quads, mat, minX, minY, minZ, maxX, maxY, maxZ, r, g, b, alpha);
+                // Градиентный куб: низ ярче, верх прозрачнее
+                addGradientBox(quads, mat, minX, minY, minZ, maxX, maxY, maxZ, r, g, b, 0.55f + 0.25f * pulse, 0.10f);
                 hasQuads = true;
             }
 
             if (outlineESP && (isPlayer || (isMobE && mobESP))) {
-                float alpha = isTarget ? 0.95f : (0.65f + 0.25f * pulse);
-                addOutlineBox(lines, mat, minX, minY, minZ, maxX, maxY, maxZ, r, g, b, alpha);
+                // Двойной контур: внешний мягкий + внутренний яркий
+                addOutlineBox(lines, mat, minX, minY, minZ, maxX, maxY, maxZ, r, g, b, 0.35f + 0.2f * pulse);
+                addOutlineBox(lines, mat, minX + 0.02f, minY + 0.02f, minZ + 0.02f,
+                        maxX - 0.02f, maxY - 0.02f, maxZ - 0.02f, r, g, b, 0.95f);
                 hasLines = true;
             }
 
@@ -208,7 +213,7 @@ public class VisualsBundle2 extends Module {
                 float hatRadius = halfW * 1.45f;
                 float hatHeight = 0.32f;
                 float hatBaseY = maxY + 0.04f;
-                addChinaHat(tris, mat, (float) (ix - cam.x), hatBaseY, (float) (iz - cam.z), hatRadius, hatHeight, r, g, b, 0.45f);
+                addChinaHat(tris, mat, (float) (ix - cam.x), hatBaseY, (float) (iz - cam.z), hatRadius, hatHeight, r, g, b);
                 addRingLines(lines, mat, (float) (ix - cam.x), hatBaseY, (float) (iz - cam.z), hatRadius, r, g, b, 0.85f);
                 hasTris = true;
                 hasLines = true;
@@ -234,7 +239,10 @@ public class VisualsBundle2 extends Module {
             float haloRadius = 0.45f + 0.35f * pulse;
             float haloAlpha = 0.85f - 0.55f * pulse;
             addRingLines(lines, mat, (float) (pPos.x - cam.x), (float) (pPos.y - cam.y + 0.02), (float) (pPos.z - cam.z), haloRadius, cachedR, cachedG, cachedB, haloAlpha);
+            // градиентное кольцо (треугольники)
+            addRingGradient(tris, mat, (float) (pPos.x - cam.x), (float) (pPos.y - cam.y + 0.02), (float) (pPos.z - cam.z), haloRadius, 0.75f, cachedR, cachedG, cachedB, 0.45f);
             hasLines = true;
+            hasTris = true;
         }
 
         // JumpCircles
@@ -280,45 +288,48 @@ public class VisualsBundle2 extends Module {
             if (b != null) BufferRenderer.drawWithGlobalProgram(b);
         }
 
+        matrices.pop();
+
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
     }
 
-    private void addFilledBox(BufferBuilder buf, Matrix4f mat,
-                              float minX, float minY, float minZ,
-                              float maxX, float maxY, float maxZ,
-                              float r, float g, float b, float a) {
+    // Градиентный куб: нижние грани яркие, верхние — прозрачные
+    private void addGradientBox(BufferBuilder buf, Matrix4f mat,
+                                float minX, float minY, float minZ,
+                                float maxX, float maxY, float maxZ,
+                                float r, float g, float b, float bottomA, float topA) {
         // низ
-        buf.vertex(mat, minX, minY, minZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, minY, minZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, minY, maxZ).color(r, g, b, a);
-        buf.vertex(mat, minX, minY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, minX, minY, minZ).color(r, g, b, bottomA);
+        buf.vertex(mat, maxX, minY, minZ).color(r, g, b, bottomA);
+        buf.vertex(mat, maxX, minY, maxZ).color(r, g, b, bottomA);
+        buf.vertex(mat, minX, minY, maxZ).color(r, g, b, bottomA);
         // верх
-        buf.vertex(mat, minX, maxY, minZ).color(r, g, b, a);
-        buf.vertex(mat, minX, maxY, maxZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, maxY, maxZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, maxY, minZ).color(r, g, b, a);
+        buf.vertex(mat, minX, maxY, minZ).color(r, g, b, topA);
+        buf.vertex(mat, minX, maxY, maxZ).color(r, g, b, topA);
+        buf.vertex(mat, maxX, maxY, maxZ).color(r, g, b, topA);
+        buf.vertex(mat, maxX, maxY, minZ).color(r, g, b, topA);
         // север
-        buf.vertex(mat, minX, minY, minZ).color(r, g, b, a);
-        buf.vertex(mat, minX, maxY, minZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, maxY, minZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, minY, minZ).color(r, g, b, a);
+        buf.vertex(mat, minX, minY, minZ).color(r, g, b, bottomA);
+        buf.vertex(mat, minX, maxY, minZ).color(r, g, b, topA);
+        buf.vertex(mat, maxX, maxY, minZ).color(r, g, b, topA);
+        buf.vertex(mat, maxX, minY, minZ).color(r, g, b, bottomA);
         // юг
-        buf.vertex(mat, minX, minY, maxZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, minY, maxZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, maxY, maxZ).color(r, g, b, a);
-        buf.vertex(mat, minX, maxY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, minX, minY, maxZ).color(r, g, b, bottomA);
+        buf.vertex(mat, maxX, minY, maxZ).color(r, g, b, bottomA);
+        buf.vertex(mat, maxX, maxY, maxZ).color(r, g, b, topA);
+        buf.vertex(mat, minX, maxY, maxZ).color(r, g, b, topA);
         // запад
-        buf.vertex(mat, minX, minY, minZ).color(r, g, b, a);
-        buf.vertex(mat, minX, minY, maxZ).color(r, g, b, a);
-        buf.vertex(mat, minX, maxY, maxZ).color(r, g, b, a);
-        buf.vertex(mat, minX, maxY, minZ).color(r, g, b, a);
+        buf.vertex(mat, minX, minY, minZ).color(r, g, b, bottomA);
+        buf.vertex(mat, minX, minY, maxZ).color(r, g, b, bottomA);
+        buf.vertex(mat, minX, maxY, maxZ).color(r, g, b, topA);
+        buf.vertex(mat, minX, maxY, minZ).color(r, g, b, topA);
         // восток
-        buf.vertex(mat, maxX, minY, minZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, maxY, minZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, maxY, maxZ).color(r, g, b, a);
-        buf.vertex(mat, maxX, minY, maxZ).color(r, g, b, a);
+        buf.vertex(mat, maxX, minY, minZ).color(r, g, b, bottomA);
+        buf.vertex(mat, maxX, maxY, minZ).color(r, g, b, topA);
+        buf.vertex(mat, maxX, maxY, maxZ).color(r, g, b, topA);
+        buf.vertex(mat, maxX, minY, maxZ).color(r, g, b, bottomA);
     }
 
     private void addOutlineBox(BufferBuilder buf, Matrix4f mat,
@@ -344,17 +355,17 @@ public class VisualsBundle2 extends Module {
     private void addChinaHat(BufferBuilder buf, Matrix4f mat,
                              float cx, float baseY, float cz,
                              float radius, float height,
-                             float r, float g, float b, float a) {
+                             float r, float g, float b) {
         float tipY = baseY + height;
-        float tipAlpha = Math.min(1.0f, a + 0.25f);
         for (int i = 0; i < SEGMENTS; i++) {
             float x1 = cx + COS_TABLE[i] * radius;
             float z1 = cz + SIN_TABLE[i] * radius;
             float x2 = cx + COS_TABLE[i + 1] * radius;
             float z2 = cz + SIN_TABLE[i + 1] * radius;
-            buf.vertex(mat, cx, tipY, cz).color(r, g, b, tipAlpha);
-            buf.vertex(mat, x1, baseY, z1).color(r, g, b, a);
-            buf.vertex(mat, x2, baseY, z2).color(r, g, b, a);
+            // основание прозрачнее, вершина ярче
+            buf.vertex(mat, cx, tipY, cz).color(r, g, b, 0.85f);
+            buf.vertex(mat, x1, baseY, z1).color(r, g, b, 0.25f);
+            buf.vertex(mat, x2, baseY, z2).color(r, g, b, 0.25f);
         }
     }
 
@@ -368,6 +379,32 @@ public class VisualsBundle2 extends Module {
             float z2 = cz + SIN_TABLE[i + 1] * radius;
             buf.vertex(mat, x1, y, z1).color(r, g, b, a);
             buf.vertex(mat, x2, y, z2).color(r, g, b, a);
+        }
+    }
+
+    // Градиентное кольцо (треугольники, мягкое свечение)
+    private void addRingGradient(BufferBuilder buf, Matrix4f mat,
+                                 float cx, float y, float cz, float radius,
+                                 float thickness, float r, float g, float b, float a) {
+        for (int i = 0; i < SEGMENTS; i++) {
+            float c1 = COS_TABLE[i], s1 = SIN_TABLE[i];
+            float c2 = COS_TABLE[i + 1], s2 = SIN_TABLE[i + 1];
+            float x1i = cx + c1 * (radius - thickness * 0.5f);
+            float z1i = cz + s1 * (radius - thickness * 0.5f);
+            float x1o = cx + c1 * (radius + thickness * 0.5f);
+            float z1o = cz + s1 * (radius + thickness * 0.5f);
+            float x2o = cx + c2 * (radius + thickness * 0.5f);
+            float z2o = cz + s2 * (radius + thickness * 0.5f);
+            float x2i = cx + c2 * (radius - thickness * 0.5f);
+            float z2i = cz + s2 * (radius - thickness * 0.5f);
+
+            buf.vertex(mat, x1i, y, z1i).color(r, g, b, 0f);
+            buf.vertex(mat, x1o, y, z1o).color(r, g, b, a);
+            buf.vertex(mat, x2o, y, z2o).color(r, g, b, a);
+
+            buf.vertex(mat, x1i, y, z1i).color(r, g, b, 0f);
+            buf.vertex(mat, x2o, y, z2o).color(r, g, b, a);
+            buf.vertex(mat, x2i, y, z2i).color(r, g, b, 0f);
         }
     }
 
