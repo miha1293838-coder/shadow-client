@@ -44,6 +44,7 @@ public class MainClient implements ClientModInitializer {
     public static Optimization optimization;
     public static MinecraftOptimizer minecraftOptimizer;
     public static Tracers tracers;
+    public static CustomSky customSky;
 
     public static float hue = 0.75f;
 
@@ -81,6 +82,7 @@ public class MainClient implements ClientModInitializer {
         optimization = new Optimization();
         minecraftOptimizer = new MinecraftOptimizer();
         tracers = new Tracers();
+        customSky = new CustomSky();
 
         if (!handOutline.isEnabled()) handOutline.toggle();
 
@@ -111,6 +113,7 @@ public class MainClient implements ClientModInitializer {
         modules.add(optimization);
         modules.add(minecraftOptimizer);
         modules.add(tracers);
+        modules.add(customSky);
 
         ConfigManager.load();
 
@@ -143,7 +146,7 @@ public class MainClient implements ClientModInitializer {
 
                 if (!loadingShown) {
                     loadingShown = true;
-                    client.setScreen(new LoadingScreen());
+                    if (LoadingScreen.enabled) client.setScreen(new LoadingScreen());
                 }
             } else {
                 introTimer = 0;
@@ -152,11 +155,16 @@ public class MainClient implements ClientModInitializer {
             ConfigManager.saveThrottled();
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ConfigManager.save());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ConfigManager.save();
+            loadingShown = false;
+        });
 
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc.player == null || mc.options.hudHidden) return;
+
+            HudPanel.render(drawContext, mc);
 
             if (introTimer > 0 && introTimer < 80) {
                 String text = "ТЕНЕВОЙ КЛИЕНТ";
@@ -214,6 +222,9 @@ public class MainClient implements ClientModInitializer {
             }
             if (tracers.isEnabled()) {
                 tracers.render(context.matrixStack(), context.camera(), tick);
+            }
+            if (customSky.isEnabled()) {
+                customSky.render(context.matrixStack(), context.camera(), tick);
             }
         });
     }
