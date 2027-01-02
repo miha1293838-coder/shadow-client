@@ -9,7 +9,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class KillEffects extends Module {
-    public int particleCount = 24;
+    public int particleCount = 40;
 
     private final Set<Integer> deadIds = new HashSet<>();
 
@@ -38,18 +38,15 @@ public class KillEffects extends Module {
 
     private void spawnBurst(LivingEntity e) {
         if (mc.world == null) return;
-        double x = e.getX();
-        double y = e.getY() + e.getHeight() * 0.5;
-        double z = e.getZ();
-
+        double x = e.getX(), y = e.getY() + e.getHeight() * 0.5, z = e.getZ();
         for (int i = 0; i < particleCount; i++) {
-            double dx = (mc.world.random.nextDouble() - 0.5) * 1.2;
-            double dy = mc.world.random.nextDouble() * 1.0;
-            double dz = (mc.world.random.nextDouble() - 0.5) * 1.2;
-
+            double dx = (mc.world.random.nextDouble() - 0.5) * 1.6;
+            double dy = mc.world.random.nextDouble() * 1.4;
+            double dz = (mc.world.random.nextDouble() - 0.5) * 1.6;
             mc.world.addParticle(ParticleTypes.TOTEM_OF_UNDYING, x, y, z, dx, dy, dz);
-            mc.world.addParticle(ParticleTypes.END_ROD, x, y, z, dx * 0.5, dy * 0.5, dz * 0.5);
+            mc.world.addParticle(ParticleTypes.END_ROD, x, y, z, dx * 0.6, dy * 0.6, dz * 0.6);
             mc.world.addParticle(ParticleTypes.FLAME, x, y, z, dx, dy, dz);
+            mc.world.addParticle(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, dx * 0.8, dy * 0.8, dz * 0.8);
         }
     }
 }
