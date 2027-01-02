@@ -29,6 +29,7 @@ public class MainClient implements ClientModInitializer {
     public static SafeWalk safeWalk;
     public static Jesus jesus;
     public static Bridging bridging;
+    public static LegitBridging legitBridging;
     public static KillEffects killEffects;
     public static KillSound killSound;
     public static TargetESP targetESP;
@@ -67,6 +68,7 @@ public class MainClient implements ClientModInitializer {
         safeWalk = new SafeWalk();
         jesus = new Jesus();
         bridging = new Bridging();
+        legitBridging = new LegitBridging();
         killEffects = new KillEffects();
         killSound = new KillSound();
         targetESP = new TargetESP();
@@ -98,6 +100,7 @@ public class MainClient implements ClientModInitializer {
         modules.add(safeWalk);
         modules.add(jesus);
         modules.add(bridging);
+        modules.add(legitBridging);
         modules.add(killEffects);
         modules.add(killSound);
         modules.add(targetESP);
