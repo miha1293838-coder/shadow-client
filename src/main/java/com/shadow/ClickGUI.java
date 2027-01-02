@@ -63,6 +63,7 @@ public class ClickGUI extends Screen {
             addButton("NoHurtCam: " + (MainClient.noHurtCam.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> { MainClient.noHurtCam.toggle(); this.clearAndInit(); });
             addButton("DancingCat: " + (MainClient.dancingCat.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, btnW, btnHeight, () -> { MainClient.dancingCat.toggle(); this.clearAndInit(); });
             addButton("Tracers: " + (MainClient.tracers.isEnabled() ? "ON" : "OFF"), col2X, contentY, btnW, btnHeight, () -> { MainClient.tracers.toggle(); this.clearAndInit(); });
+            addButton("CustomSky: " + (MainClient.customSky.isEnabled() ? "ON" : "OFF"), col2X, contentY + (btnHeight + gap), btnW, btnHeight, () -> { MainClient.customSky.toggle(); this.clearAndInit(); });
 
         } else if (currentCategory.equals("Visuals2")) {
             addButton("VisualsBundle2: " + (MainClient.visualsBundle2.isEnabled() ? "ON" : "OFF"), col1X, contentY, btnW, btnHeight, () -> { MainClient.visualsBundle2.toggle(); this.clearAndInit(); });
@@ -105,6 +106,7 @@ public class ClickGUI extends Screen {
             addButton("SafeWalk: " + (MainClient.safeWalk.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 2, btnW, btnHeight, () -> { MainClient.safeWalk.toggle(); this.clearAndInit(); });
             addButton("§cJesus [BAN]§r: " + (MainClient.jesus.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 3, btnW, btnHeight, () -> { MainClient.jesus.toggle(); this.clearAndInit(); });
             addButton("Bridging [BAN]: " + (MainClient.bridging.isEnabled() ? "ON" : "OFF"), col1X, contentY + (btnHeight + gap) * 4, btnW, btnHeight, () -> { MainClient.bridging.toggle(); this.clearAndInit(); });
+            addButton("LegitBridging: " + (MainClient.legitBridging.isEnabled() ? "ON" : "OFF"), col2X, contentY, btnW, btnHeight, () -> { MainClient.legitBridging.toggle(); this.clearAndInit(); });
         }
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), b -> this.close())
